@@ -1,0 +1,65 @@
+<div id="StartPage" data-tchmi-type="TcHmi.Controls.System.TcHmiContent" data-tchmi-top="0" data-tchmi-left="0" data-tchmi-width="100" data-tchmi-height="100" data-tchmi-width-unit="%" data-tchmi-height-unit="%">
+    <div id="XtsOverviewBody" data-tchmi-type="TcHmi.Controls.System.TcHmiHtmlHost" data-tchmi-top="0" data-tchmi-left="0" data-tchmi-right="0" data-tchmi-bottom="108">
+    <main class="xts-overview">
+        <h1>XTS Demo Room</h1>
+        <section class="xts-panel" aria-label="Machine status">
+            <div class="xts-status" role="status">
+                <span class="xts-chip" data-field="connection" data-tone="warning">PLC data unavailable</span>
+                <strong data-field="state">Machine state unavailable</strong>
+                <span class="xts-chip" data-field="fault" data-tone="warning">Fault status unavailable</span>
+            </div>
+            <p class="xts-detail" data-field="fault-detail"></p>
+            <details data-field="data-diagnostics" hidden="hidden">
+                <summary data-field="data-summary">PLC symbol diagnostics</summary>
+                <p class="xts-detail" data-field="data-detail"></p>
+            </details>
+        </section>
+        <section class="xts-panel">
+            <h2>Station sequence</h2>
+            <div class="xts-stations">
+                <div class="xts-station"><strong>Station 0 · Queue</strong><small>4 mm</small><div data-station="0">Unavailable</div></div>
+                <div class="xts-station"><strong>Station 1 · Distribution</strong><small>563 mm</small><div data-station="1">Unavailable</div></div>
+                <div class="xts-batch">
+                    <strong>Batch · <span data-field="batch">Occupancy unavailable</span></strong>
+                    <div class="xts-batch-grid">
+                        <div class="xts-station"><strong>Station 2</strong><small>810 mm</small><div data-station="2">Unavailable</div></div>
+                        <div class="xts-station"><strong>Station 3</strong><small>900 mm</small><div data-station="3">Unavailable</div></div>
+                        <div class="xts-station"><strong>Station 4</strong><small>990 mm</small><div data-station="4">Unavailable</div></div>
+                    </div>
+                </div>
+            </div>
+            <p class="xts-detail" data-field="sequence">Waiting for PLC station data.</p>
+        </section>
+        <section class="xts-panel">
+            <h2>Movers</h2>
+            <table aria-label="Eight PLC mover slots">
+                <thead><tr><th scope="col">Mover</th><th scope="col">Actual track position (mm)</th><th scope="col">Actual velocity (mm/s)</th><th scope="col">Motion / fault</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">1</th><td data-mover-position="1">—</td><td data-mover-velocity="1">—</td><td data-mover-status="1">Unavailable</td></tr>
+                    <tr><th scope="row">2</th><td data-mover-position="2">—</td><td data-mover-velocity="2">—</td><td data-mover-status="2">Unavailable</td></tr>
+                    <tr><th scope="row">3</th><td data-mover-position="3">—</td><td data-mover-velocity="3">—</td><td data-mover-status="3">Unavailable</td></tr>
+                    <tr><th scope="row">4</th><td data-mover-position="4">—</td><td data-mover-velocity="4">—</td><td data-mover-status="4">Unavailable</td></tr>
+                    <tr><th scope="row">5</th><td data-mover-position="5">—</td><td data-mover-velocity="5">—</td><td data-mover-status="5">Unavailable</td></tr>
+                    <tr><th scope="row">6</th><td data-mover-position="6">—</td><td data-mover-velocity="6">—</td><td data-mover-status="6">Unavailable</td></tr>
+                    <tr><th scope="row">7</th><td data-mover-position="7">—</td><td data-mover-velocity="7">—</td><td data-mover-status="7">Unavailable</td></tr>
+                    <tr><th scope="row">8</th><td data-mover-position="8">—</td><td data-mover-velocity="8">—</td><td data-mover-status="8">Unavailable</td></tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+    </div>
+    <div id="XtsOverviewFooter" data-tchmi-type="TcHmi.Controls.System.TcHmiHtmlHost" data-tchmi-left="0" data-tchmi-right="0" data-tchmi-bottom="0" data-tchmi-height="108">
+        <section class="xts-command-detail" aria-label="Operator controls">
+            <p data-field="commands">Enable, Start, Stop and Disable feedback unavailable.</p>
+            <p data-field="command-mode">Commands unavailable while PLC data is unavailable.</p><p data-field="command-note" role="status"></p>
+        </section>
+    </div>
+    <div id="XtsCommandEnable" data-tchmi-zindex="1" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-text="Enable" data-tchmi-is-enabled="false" data-tchmi-bottom="8" data-tchmi-left="12" data-tchmi-width="78" data-tchmi-height="36">
+    </div>
+    <div id="XtsCommandStart" data-tchmi-zindex="1" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-text="Start" data-tchmi-is-enabled="false" data-tchmi-bottom="8" data-tchmi-left="98" data-tchmi-width="78" data-tchmi-height="36">
+    </div>
+    <div id="XtsCommandStop" data-tchmi-zindex="1" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-text="Stop" data-tchmi-is-enabled="false" data-tchmi-bottom="8" data-tchmi-left="184" data-tchmi-width="78" data-tchmi-height="36">
+    </div>
+    <div id="XtsCommandDisable" data-tchmi-zindex="1" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-text="Disable" data-tchmi-is-enabled="false" data-tchmi-bottom="8" data-tchmi-left="270" data-tchmi-width="78" data-tchmi-height="36">
+    </div>
+</div>

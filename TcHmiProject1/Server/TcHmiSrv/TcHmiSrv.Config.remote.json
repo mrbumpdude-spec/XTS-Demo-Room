@@ -1,0 +1,463 @@
+{
+    "ALLOWED_ORIGINS":  [
+
+                        ],
+    "ALLOW_SSL_CERTIFICATES_HOSTS_ORIGINS":  true,
+    "BASE_HMI_URL":  "",
+    "CERTIFICATEEXPIRATION":  "P1095DT18H",
+    "MAXREQUESTSIZE":  1048576,
+    "REQUIREAUTH":  2,
+    "VIRTUALDIRECTORIES":  {
+                               "/":  "www"
+                           },
+    "SYMBOLS":  {
+                    "XtsOverview.MoverFault1":  {
+                                                    "ACCESS":  1,
+                                                    "DOMAIN":  "ADS",
+                                                    "DYNAMIC":  false,
+                                                    "HIDDEN":  false,
+                                                    "MAPPING":  "PLC1::MoverData::Error[0]",
+                                                    "OPTIONS":  {
+
+                                                                },
+                                                    "SCHEMA":  {
+                                                                   "type":  "boolean"
+                                                               },
+                                                    "USEMAPPING":  true
+                                                },
+                    "XtsOverview.MoverFault2":  {
+                                                    "ACCESS":  1,
+                                                    "DOMAIN":  "ADS",
+                                                    "DYNAMIC":  false,
+                                                    "HIDDEN":  false,
+                                                    "MAPPING":  "PLC1::MoverData::Error[1]",
+                                                    "OPTIONS":  {
+
+                                                                },
+                                                    "SCHEMA":  {
+                                                                   "type":  "boolean"
+                                                               },
+                                                    "USEMAPPING":  true
+                                                },
+                    "XtsOverview.MoverFault3":  {
+                                                    "ACCESS":  1,
+                                                    "DOMAIN":  "ADS",
+                                                    "DYNAMIC":  false,
+                                                    "HIDDEN":  false,
+                                                    "MAPPING":  "PLC1::MoverData::Error[2]",
+                                                    "OPTIONS":  {
+
+                                                                },
+                                                    "SCHEMA":  {
+                                                                   "type":  "boolean"
+                                                               },
+                                                    "USEMAPPING":  true
+                                                },
+                    "XtsOverview.MoverFault4":  {
+                                                    "ACCESS":  1,
+                                                    "DOMAIN":  "ADS",
+                                                    "DYNAMIC":  false,
+                                                    "HIDDEN":  false,
+                                                    "MAPPING":  "PLC1::MoverData::Error[3]",
+                                                    "OPTIONS":  {
+
+                                                                },
+                                                    "SCHEMA":  {
+                                                                   "type":  "boolean"
+                                                               },
+                                                    "USEMAPPING":  true
+                                                },
+                    "XtsOverview.MoverFault5":  {
+                                                    "ACCESS":  1,
+                                                    "DOMAIN":  "ADS",
+                                                    "DYNAMIC":  false,
+                                                    "HIDDEN":  false,
+                                                    "MAPPING":  "PLC1::MoverData::Error[4]",
+                                                    "OPTIONS":  {
+
+                                                                },
+                                                    "SCHEMA":  {
+                                                                   "type":  "boolean"
+                                                               },
+                                                    "USEMAPPING":  true
+                                                },
+                    "XtsOverview.MoverFault6":  {
+                                                    "ACCESS":  1,
+                                                    "DOMAIN":  "ADS",
+                                                    "DYNAMIC":  false,
+                                                    "HIDDEN":  false,
+                                                    "MAPPING":  "PLC1::MoverData::Error[5]",
+                                                    "OPTIONS":  {
+
+                                                                },
+                                                    "SCHEMA":  {
+                                                                   "type":  "boolean"
+                                                               },
+                                                    "USEMAPPING":  true
+                                                },
+                    "XtsOverview.MoverFault7":  {
+                                                    "ACCESS":  1,
+                                                    "DOMAIN":  "ADS",
+                                                    "DYNAMIC":  false,
+                                                    "HIDDEN":  false,
+                                                    "MAPPING":  "PLC1::MoverData::Error[6]",
+                                                    "OPTIONS":  {
+
+                                                                },
+                                                    "SCHEMA":  {
+                                                                   "type":  "boolean"
+                                                               },
+                                                    "USEMAPPING":  true
+                                                },
+                    "XtsOverview.MoverFault8":  {
+                                                    "ACCESS":  1,
+                                                    "DOMAIN":  "ADS",
+                                                    "DYNAMIC":  false,
+                                                    "HIDDEN":  false,
+                                                    "MAPPING":  "PLC1::MoverData::Error[7]",
+                                                    "OPTIONS":  {
+
+                                                                },
+                                                    "SCHEMA":  {
+                                                                   "type":  "boolean"
+                                                               },
+                                                    "USEMAPPING":  true
+                                                },
+                    "XtsOverview.MoverFaultCode1":  {
+                                                        "ACCESS":  1,
+                                                        "DOMAIN":  "ADS",
+                                                        "DYNAMIC":  false,
+                                                        "HIDDEN":  false,
+                                                        "MAPPING":  "PLC1::MoverData::ErrorID[0]",
+                                                        "OPTIONS":  {
+
+                                                                    },
+                                                        "SCHEMA":  {
+                                                                       "type":  "integer"
+                                                                   },
+                                                        "USEMAPPING":  true
+                                                    },
+                    "XtsOverview.MoverFaultCode2":  {
+                                                        "ACCESS":  1,
+                                                        "DOMAIN":  "ADS",
+                                                        "DYNAMIC":  false,
+                                                        "HIDDEN":  false,
+                                                        "MAPPING":  "PLC1::MoverData::ErrorID[1]",
+                                                        "OPTIONS":  {
+
+                                                                    },
+                                                        "SCHEMA":  {
+                                                                       "type":  "integer"
+                                                                   },
+                                                        "USEMAPPING":  true
+                                                    },
+                    "XtsOverview.MoverFaultCode3":  {
+                                                        "ACCESS":  1,
+                                                        "DOMAIN":  "ADS",
+                                                        "DYNAMIC":  false,
+                                                        "HIDDEN":  false,
+                                                        "MAPPING":  "PLC1::MoverData::ErrorID[2]",
+                                                        "OPTIONS":  {
+
+                                                                    },
+                                                        "SCHEMA":  {
+                                                                       "type":  "integer"
+                                                                   },
+                                                        "USEMAPPING":  true
+                                                    },
+                    "XtsOverview.MoverFaultCode4":  {
+                                                        "ACCESS":  1,
+                                                        "DOMAIN":  "ADS",
+                                                        "DYNAMIC":  false,
+                                                        "HIDDEN":  false,
+                                                        "MAPPING":  "PLC1::MoverData::ErrorID[3]",
+                                                        "OPTIONS":  {
+
+                                                                    },
+                                                        "SCHEMA":  {
+                                                                       "type":  "integer"
+                                                                   },
+                                                        "USEMAPPING":  true
+                                                    },
+                    "XtsOverview.MoverFaultCode5":  {
+                                                        "ACCESS":  1,
+                                                        "DOMAIN":  "ADS",
+                                                        "DYNAMIC":  false,
+                                                        "HIDDEN":  false,
+                                                        "MAPPING":  "PLC1::MoverData::ErrorID[4]",
+                                                        "OPTIONS":  {
+
+                                                                    },
+                                                        "SCHEMA":  {
+                                                                       "type":  "integer"
+                                                                   },
+                                                        "USEMAPPING":  true
+                                                    },
+                    "XtsOverview.MoverFaultCode6":  {
+                                                        "ACCESS":  1,
+                                                        "DOMAIN":  "ADS",
+                                                        "DYNAMIC":  false,
+                                                        "HIDDEN":  false,
+                                                        "MAPPING":  "PLC1::MoverData::ErrorID[5]",
+                                                        "OPTIONS":  {
+
+                                                                    },
+                                                        "SCHEMA":  {
+                                                                       "type":  "integer"
+                                                                   },
+                                                        "USEMAPPING":  true
+                                                    },
+                    "XtsOverview.MoverFaultCode7":  {
+                                                        "ACCESS":  1,
+                                                        "DOMAIN":  "ADS",
+                                                        "DYNAMIC":  false,
+                                                        "HIDDEN":  false,
+                                                        "MAPPING":  "PLC1::MoverData::ErrorID[6]",
+                                                        "OPTIONS":  {
+
+                                                                    },
+                                                        "SCHEMA":  {
+                                                                       "type":  "integer"
+                                                                   },
+                                                        "USEMAPPING":  true
+                                                    },
+                    "XtsOverview.MoverFaultCode8":  {
+                                                        "ACCESS":  1,
+                                                        "DOMAIN":  "ADS",
+                                                        "DYNAMIC":  false,
+                                                        "HIDDEN":  false,
+                                                        "MAPPING":  "PLC1::MoverData::ErrorID[7]",
+                                                        "OPTIONS":  {
+
+                                                                    },
+                                                        "SCHEMA":  {
+                                                                       "type":  "integer"
+                                                                   },
+                                                        "USEMAPPING":  true
+                                                    },
+                    "XtsOverview.MoverTrackPosition1":  {
+                                                            "ACCESS":  1,
+                                                            "DOMAIN":  "ADS",
+                                                            "DYNAMIC":  false,
+                                                            "HIDDEN":  false,
+                                                            "MAPPING":  "PLC1::MoverData::Position[0]",
+                                                            "OPTIONS":  {
+
+                                                                        },
+                                                            "SCHEMA":  {
+                                                                           "type":  "number"
+                                                                       },
+                                                            "USEMAPPING":  true
+                                                        },
+                    "XtsOverview.MoverTrackPosition2":  {
+                                                            "ACCESS":  1,
+                                                            "DOMAIN":  "ADS",
+                                                            "DYNAMIC":  false,
+                                                            "HIDDEN":  false,
+                                                            "MAPPING":  "PLC1::MoverData::Position[1]",
+                                                            "OPTIONS":  {
+
+                                                                        },
+                                                            "SCHEMA":  {
+                                                                           "type":  "number"
+                                                                       },
+                                                            "USEMAPPING":  true
+                                                        },
+                    "XtsOverview.MoverTrackPosition3":  {
+                                                            "ACCESS":  1,
+                                                            "DOMAIN":  "ADS",
+                                                            "DYNAMIC":  false,
+                                                            "HIDDEN":  false,
+                                                            "MAPPING":  "PLC1::MoverData::Position[2]",
+                                                            "OPTIONS":  {
+
+                                                                        },
+                                                            "SCHEMA":  {
+                                                                           "type":  "number"
+                                                                       },
+                                                            "USEMAPPING":  true
+                                                        },
+                    "XtsOverview.MoverTrackPosition4":  {
+                                                            "ACCESS":  1,
+                                                            "DOMAIN":  "ADS",
+                                                            "DYNAMIC":  false,
+                                                            "HIDDEN":  false,
+                                                            "MAPPING":  "PLC1::MoverData::Position[3]",
+                                                            "OPTIONS":  {
+
+                                                                        },
+                                                            "SCHEMA":  {
+                                                                           "type":  "number"
+                                                                       },
+                                                            "USEMAPPING":  true
+                                                        },
+                    "XtsOverview.MoverTrackPosition5":  {
+                                                            "ACCESS":  1,
+                                                            "DOMAIN":  "ADS",
+                                                            "DYNAMIC":  false,
+                                                            "HIDDEN":  false,
+                                                            "MAPPING":  "PLC1::MoverData::Position[4]",
+                                                            "OPTIONS":  {
+
+                                                                        },
+                                                            "SCHEMA":  {
+                                                                           "type":  "number"
+                                                                       },
+                                                            "USEMAPPING":  true
+                                                        },
+                    "XtsOverview.MoverTrackPosition6":  {
+                                                            "ACCESS":  1,
+                                                            "DOMAIN":  "ADS",
+                                                            "DYNAMIC":  false,
+                                                            "HIDDEN":  false,
+                                                            "MAPPING":  "PLC1::MoverData::Position[5]",
+                                                            "OPTIONS":  {
+
+                                                                        },
+                                                            "SCHEMA":  {
+                                                                           "type":  "number"
+                                                                       },
+                                                            "USEMAPPING":  true
+                                                        },
+                    "XtsOverview.MoverTrackPosition7":  {
+                                                            "ACCESS":  1,
+                                                            "DOMAIN":  "ADS",
+                                                            "DYNAMIC":  false,
+                                                            "HIDDEN":  false,
+                                                            "MAPPING":  "PLC1::MoverData::Position[6]",
+                                                            "OPTIONS":  {
+
+                                                                        },
+                                                            "SCHEMA":  {
+                                                                           "type":  "number"
+                                                                       },
+                                                            "USEMAPPING":  true
+                                                        },
+                    "XtsOverview.MoverTrackPosition8":  {
+                                                            "ACCESS":  1,
+                                                            "DOMAIN":  "ADS",
+                                                            "DYNAMIC":  false,
+                                                            "HIDDEN":  false,
+                                                            "MAPPING":  "PLC1::MoverData::Position[7]",
+                                                            "OPTIONS":  {
+
+                                                                        },
+                                                            "SCHEMA":  {
+                                                                           "type":  "number"
+                                                                       },
+                                                            "USEMAPPING":  true
+                                                        },
+                    "XtsOverview.MoverActualVelocity1":  {
+                                                             "ACCESS":  1,
+                                                             "DOMAIN":  "ADS",
+                                                             "DYNAMIC":  false,
+                                                             "HIDDEN":  false,
+                                                             "MAPPING":  "PLC1::MAIN::Mover[0]::AxisReference::NcToPlc::ActVelo",
+                                                             "OPTIONS":  {
+
+                                                                         },
+                                                             "SCHEMA":  {
+                                                                            "type":  "number"
+                                                                        },
+                                                             "USEMAPPING":  true
+                                                         },
+                    "XtsOverview.MoverActualVelocity2":  {
+                                                             "ACCESS":  1,
+                                                             "DOMAIN":  "ADS",
+                                                             "DYNAMIC":  false,
+                                                             "HIDDEN":  false,
+                                                             "MAPPING":  "PLC1::MAIN::Mover[1]::AxisReference::NcToPlc::ActVelo",
+                                                             "OPTIONS":  {
+
+                                                                         },
+                                                             "SCHEMA":  {
+                                                                            "type":  "number"
+                                                                        },
+                                                             "USEMAPPING":  true
+                                                         },
+                    "XtsOverview.MoverActualVelocity3":  {
+                                                             "ACCESS":  1,
+                                                             "DOMAIN":  "ADS",
+                                                             "DYNAMIC":  false,
+                                                             "HIDDEN":  false,
+                                                             "MAPPING":  "PLC1::MAIN::Mover[2]::AxisReference::NcToPlc::ActVelo",
+                                                             "OPTIONS":  {
+
+                                                                         },
+                                                             "SCHEMA":  {
+                                                                            "type":  "number"
+                                                                        },
+                                                             "USEMAPPING":  true
+                                                         },
+                    "XtsOverview.MoverActualVelocity4":  {
+                                                             "ACCESS":  1,
+                                                             "DOMAIN":  "ADS",
+                                                             "DYNAMIC":  false,
+                                                             "HIDDEN":  false,
+                                                             "MAPPING":  "PLC1::MAIN::Mover[3]::AxisReference::NcToPlc::ActVelo",
+                                                             "OPTIONS":  {
+
+                                                                         },
+                                                             "SCHEMA":  {
+                                                                            "type":  "number"
+                                                                        },
+                                                             "USEMAPPING":  true
+                                                         },
+                    "XtsOverview.MoverActualVelocity5":  {
+                                                             "ACCESS":  1,
+                                                             "DOMAIN":  "ADS",
+                                                             "DYNAMIC":  false,
+                                                             "HIDDEN":  false,
+                                                             "MAPPING":  "PLC1::MAIN::Mover[4]::AxisReference::NcToPlc::ActVelo",
+                                                             "OPTIONS":  {
+
+                                                                         },
+                                                             "SCHEMA":  {
+                                                                            "type":  "number"
+                                                                        },
+                                                             "USEMAPPING":  true
+                                                         },
+                    "XtsOverview.MoverActualVelocity6":  {
+                                                             "ACCESS":  1,
+                                                             "DOMAIN":  "ADS",
+                                                             "DYNAMIC":  false,
+                                                             "HIDDEN":  false,
+                                                             "MAPPING":  "PLC1::MAIN::Mover[5]::AxisReference::NcToPlc::ActVelo",
+                                                             "OPTIONS":  {
+
+                                                                         },
+                                                             "SCHEMA":  {
+                                                                            "type":  "number"
+                                                                        },
+                                                             "USEMAPPING":  true
+                                                         },
+                    "XtsOverview.MoverActualVelocity7":  {
+                                                             "ACCESS":  1,
+                                                             "DOMAIN":  "ADS",
+                                                             "DYNAMIC":  false,
+                                                             "HIDDEN":  false,
+                                                             "MAPPING":  "PLC1::MAIN::Mover[6]::AxisReference::NcToPlc::ActVelo",
+                                                             "OPTIONS":  {
+
+                                                                         },
+                                                             "SCHEMA":  {
+                                                                            "type":  "number"
+                                                                        },
+                                                             "USEMAPPING":  true
+                                                         },
+                    "XtsOverview.MoverActualVelocity8":  {
+                                                             "ACCESS":  1,
+                                                             "DOMAIN":  "ADS",
+                                                             "DYNAMIC":  false,
+                                                             "HIDDEN":  false,
+                                                             "MAPPING":  "PLC1::MAIN::Mover[7]::AxisReference::NcToPlc::ActVelo",
+                                                             "OPTIONS":  {
+
+                                                                         },
+                                                             "SCHEMA":  {
+                                                                            "type":  "number"
+                                                                        },
+                                                             "USEMAPPING":  true
+                                                         }
+                }
+}

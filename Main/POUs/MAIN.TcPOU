@@ -1,0 +1,283 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
+  <POU Name="MAIN" Id="{c992ed33-41fe-02c4-17ef-23123b9a5b23}" SpecialFunc="None">
+    <Declaration><![CDATA[PROGRAM MAIN
+VAR	
+
+	// ========= System Control / FSM Variables =========
+	
+	MainCommands 		: MainCommands_typ; 		// command struct for cycling thru the state machine
+	MainState    		: MainStateMachine_enum;   	// enumeration for the Main state machine
+	System				: Mediator;					// System-level control object
+
+	// ========= Linked NC Variables & References =========
+	
+	Mover    			: ARRAY[1..GVL.NUM_MOVERS] OF Mover; 	// instantiation of Mover objects. Matches the number of movers on the system
+	
+	// ========= Objectives & Parameters =========
+
+	ParameterSet		: MotionParameters_typ;
+	
+	MoverList			: ARRAY[0..GVL.NUM_MOVERLISTS-1] OF MoverList;
+	PositionTrigger		: ARRAY[0..GVL.NUM_POSITIONTRIGGERS-1] OF PositionTrigger;
+	Station				: ARRAY[0..GVL.NUM_STATIONS-1] OF Station;
+	Track				: ARRAY[0..GVL.NUM_TRACKS] OF Track;
+	Zone				: ARRAY[0..GVL.NUM_ZONES-1] OF Zone;
+	
+    // ========= Helper, State, & Index Variables =========
+	
+    i                	: UINT; 	// index variable; gets reused in various FOR loops
+    n                	: UINT; 	// secondary index variable, for enabling movers
+	
+	// ========= Example Application Variables =========
+
+    nextStation 			: USINT := 4;
+                    	
+    lowVelocity    			: LREAL := 200;  	// mm/s
+    mediumVelocity 			: LREAL := 800;  	// mm/s
+    highVelocity   			: LREAL := 1200; 	// mm/s
+	
+	StationTimer 			: ARRAY[0..GVL.NUM_STATIONS] OF TON; // timer blocks, for station dwells
+	InitialParameterSet		: MotionParameters_typ;
+	
+	Requests : MainCommands_typ;
+	DisablePending : BOOL;
+	RestartRequiresDisable : BOOL;
+	DisableComplete : BOOL;
+	
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Treat externally written TRUE bits as one-shot requests.
+Requests := MainCommands;
+MainCommands.Enable := FALSE;
+MainCommands.Start := FALSE;
+MainCommands.Stop := FALSE;
+MainCommands.Disable := FALSE;
+
+CASE MainState OF
+    MainStateMachine_enum.MS_DISABLED:
+        IF Requests.Enable AND NOT Requests.Stop AND NOT Requests.Disable THEN
+            Registering();
+            Initializing();
+            DisablePending := FALSE;
+            RestartRequiresDisable := FALSE;
+            MainState := MainStateMachine_enum.MS_INITIALIZING;
+        END_IF
+
+    MainStateMachine_enum.MS_INITIALIZING:
+        // Movers accept Disable after reaching their operational state.
+        DisablePending := DisablePending OR Requests.Disable;
+        System.CompleteMoverList.EnableAll();
+        System.CompleteMoverList.ActivateAllTrack(Track[1]);
+
+        IF System.CompleteMoverList.IsAllTrackReady AND System.CompleteMoverList.IsAllMoversReady THEN
+            IF DisablePending THEN
+                System.CompleteMoverList.DisableAll();
+                MainState := MainStateMachine_enum.MS_DISABLING;
+            ELSE
+                MainState := MainStateMachine_enum.MS_ENABLED;
+            END_IF
+        END_IF
+
+    MainStateMachine_enum.MS_ENABLED,
+    MainStateMachine_enum.MS_STOPPED:
+        IF Requests.Disable THEN
+            System.CompleteMoverList.DisableAll();
+            MainState := MainStateMachine_enum.MS_DISABLING;
+        ELSIF System.GroupError THEN
+            RestartRequiresDisable := TRUE;
+        ELSIF Requests.Start AND NOT Requests.Stop AND NOT RestartRequiresDisable
+            AND System.AllMotorModulesReady AND System.GroupEnabled
+            AND System.CompleteMoverList.IsAllMoversReady THEN
+            FOR i := 0 TO 2 DO
+                StationTimer[i](IN := FALSE);
+            END_FOR
+            System.CompleteMoverList.SetAllVelocity(mediumVelocity).MoveAllToStation(Station[0]);
+            System.ResetStatistics();
+            nextStation := 4;
+            MainState := MainStateMachine_enum.MS_RUN;
+        END_IF
+
+    MainStateMachine_enum.MS_RUN:
+        DisablePending := Requests.Disable;
+        IF System.GroupError THEN
+            RestartRequiresDisable := TRUE;
+            MainState := MainStateMachine_enum.MS_STOPPING;
+        ELSIF Requests.Stop OR DisablePending THEN
+            System.CompleteMoverList.HaltAll();
+            MainState := MainStateMachine_enum.MS_STOPPING;
+        ELSE
+            StationLogic();
+        END_IF
+
+    MainStateMachine_enum.MS_STOPPING:
+        DisablePending := DisablePending OR Requests.Disable;
+        RestartRequiresDisable := RestartRequiresDisable OR System.GroupError;
+        IF System.CompleteMoverList.IsAllMoversHalted THEN
+            IF DisablePending THEN
+                System.CompleteMoverList.DisableAll();
+                MainState := MainStateMachine_enum.MS_DISABLING;
+            ELSE
+                MainState := MainStateMachine_enum.MS_STOPPED;
+            END_IF
+        END_IF
+
+    MainStateMachine_enum.MS_DISABLING:
+        // The list's disabled flag checks Ready only. Wait for the
+        // mover disable sequence to finish and release the CA group.
+        DisableComplete := System.CompleteMoverList.IsAllMoversDisabled;
+        FOR i := 1 TO GVL.NUM_MOVERS DO
+            DisableComplete := DisableComplete AND NOT Mover[i].Busy AND NOT Mover[i].InGroup;
+        END_FOR
+        IF DisableComplete THEN
+            MainState := MainStateMachine_enum.MS_DISABLED;
+        END_IF
+
+    MainStateMachine_enum.MS_ERROR:
+    MainStateMachine_enum.MS_DEBUG:
+END_CASE
+
+System.Cyclic();]]></ST>
+    </Implementation>
+    <Action Name="Initializing" Id="{77eee1d6-568e-0448-2c64-a85af70fbf71}">
+      <Implementation>
+        <ST><![CDATA[
+
+	// Initialize station positions
+	Station[0].Position 		:= 4;
+	Station[1].Position 		:= 563;
+	Station[2].Position 		:= 810;
+	Station[3].Position 		:= 900;
+	Station[4].Position 		:= 990;
+
+	PositionTrigger[0].Position := 1125;
+	PositionTrigger[1].Position := 1500;
+	PositionTrigger[2].Position := 2625;
+
+	Zone[0].StartPosition		:= 2813;
+	Zone[0].EndPosition   		:= 563;
+
+	Zone[1].StartPosition 		:= 563;
+	Zone[1].EndPosition   		:= 1313;
+
+	Zone[2].StartPosition 		:= 1313;
+	Zone[2].EndPosition   		:= 2063;
+
+	Zone[3].StartPosition		:= 2063;
+	Zone[3].EndPosition   		:= 2813;
+
+	InitialParameterSet.Velocity		:= 1000;		// mm/s
+	InitialParameterSet.Acceleration	:= 10_000;		// mm/s2
+	InitialParameterSet.Deceleration	:= 10_000;		// mm/s2
+	InitialParameterSet.Jerk			:= 100_000;		// mm/s3
+	InitialParameterSet.Gap				:= 85;			// mm
+	InitialParameterSet.Direction		:= mcDirectionPositive;	
+	
+	System.CompleteMoverList.ApplyAllParameterSet( InitialParameterSet );]]></ST>
+      </Implementation>
+    </Action>
+    <Action Name="Registering" Id="{ef3ef836-2b88-0099-2899-1cd10004220b}">
+      <Implementation>
+        <ST><![CDATA[	
+
+		// Add all Movers to the Mediator
+		FOR i := 1 TO GVL.NUM_MOVERS DO
+			System.AddMover( Mover[i] );
+		END_FOR
+	
+		// Add all Mover Lists to the Mediator
+		FOR i := 0 TO GVL.NUM_MOVERLISTS - 1 DO
+			System.AddMoverList( MoverList[i] );
+		END_FOR
+		
+		// Add all PositionTriggers to the Mediator
+		FOR i := 0 TO GVL.NUM_POSITIONTRIGGERS - 1 DO
+			System.AddPositionTrigger( PositionTrigger[i] );
+		END_FOR
+		
+		// Add all Stations to the Mediator
+		FOR i := 0 TO GVL.NUM_STATIONS - 1 DO
+			System.AddStation( Station[i] );
+		END_FOR
+		
+		// Add all Tracks to the Mediator
+		// note track zero is a special case, so the loop is one larger than the rest of the initalization loops
+		FOR i := 0 TO GVL.NUM_TRACKS DO
+			Track[i].Id := UINT_TO_INT(i);
+			System.AddTrack( Track[i] );
+		END_FOR
+		
+		// Add all Zones to the Mediator
+		FOR i := 0 TO GVL.NUM_ZONES - 1 DO
+			System.AddZone( Zone[i] );
+		END_FOR]]></ST>
+      </Implementation>
+    </Action>
+    <Action Name="StationLogic" Id="{ad15b1d3-f9a4-013e-29dd-5430b02980cb}">
+      <Implementation>
+        <ST><![CDATA[		(*Mover routing logic should be written here to define the system's operating behavior.
+		Station implementations, Position Trigger logic, etc. In general, you can remove the example code
+		here down to the short line break that looks like this: // ============= *)
+	
+        // Station 0 Logic
+        IF Station[0].MoverInPosition THEN
+            StationTimer[0](IN := TRUE, PT := T#1000MS);
+            IF StationTimer[0].Q THEN
+                Station[0].CurrentMover.SetVelocity(mediumVelocity);
+                Station[0].CurrentMover.MoveToStation(Station[1]);
+            END_IF
+        ELSE
+            StationTimer[0](IN := FALSE);
+        END_IF
+		
+        // Station 1 Logic		
+        IF Station[1].MoverInPosition THEN
+            StationTimer[1](IN := TRUE, PT := T#250MS);
+            IF StationTimer[1].Q THEN
+                Station[1].CurrentMover.SetVelocity(mediumVelocity);
+                Station[1].CurrentMover.MoveToStation(Station[nextStation]);
+                nextStation := nextStation - 1;
+                IF nextStation = 1 THEN
+                    nextStation := 4;
+                END_IF
+            END_IF
+        ELSE
+            StationTimer[1](IN := FALSE);
+        END_IF
+		
+		// Group of Stations 2, 3, and 4 Logic
+        IF Station[2].MoverInPosition AND Station[3].MoverInPosition AND Station[4].MoverInPosition THEN
+            StationTimer[2](IN := TRUE, PT := T#750MS);
+            IF StationTimer[2].Q THEN
+				StationTimer[2](IN := FALSE);
+
+                Station[2].CurrentMover.MoveVelocity(500);
+                Station[3].CurrentMover.MoveVelocity(500);
+                Station[4].CurrentMover.MoveVelocity(500);
+            END_IF
+        END_IF
+		
+        // Position Trigger 0 Logic
+        IF PositionTrigger[0].MoverPassedPosition THEN
+            PositionTrigger[0].CurrentMover.SetVelocity(lowVelocity);
+            PositionTrigger[0].MuteCurrent();
+        END_IF
+		
+        // Position Trigger 1 Logic
+        IF PositionTrigger[1].MoverPassedPosition THEN
+			PositionTrigger[1].CurrentMover.SetAcceleration(5E2);
+            PositionTrigger[1].CurrentMover.SetVelocity(highVelocity);
+            PositionTrigger[1].MuteCurrent();
+        END_IF
+
+		// Position Trigger 2 Logic
+        IF PositionTrigger[2].MoverPassedPosition THEN
+			PositionTrigger[2].CurrentMover.SetAcceleration(1E4);
+            PositionTrigger[2].CurrentMover.SetVelocity(lowVelocity);
+            PositionTrigger[2].CurrentMover.MoveToStation(Station[0]);
+            PositionTrigger[2].MuteCurrent();
+        END_IF]]></ST>
+      </Implementation>
+    </Action>
+  </POU>
+</TcPlcObject>

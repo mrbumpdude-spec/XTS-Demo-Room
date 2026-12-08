@@ -1,0 +1,44 @@
+#XtsOverviewBody .xts-overview {
+    box-sizing: border-box;
+    height: 100%;
+    overflow: auto;
+    padding: clamp(14px, 2.5vw, 32px);
+    background: #edf2f5;
+    color: #142938;
+    font: 16px/1.4 "Roboto Condensed", "Segoe UI", sans-serif;
+}
+.xts-overview * { box-sizing: border-box; }
+.xts-overview h1, .xts-overview h2, .xts-overview p { margin: 0; }
+.xts-overview h1 { font-size: 34px; }
+.xts-overview h2 { font-size: 20px; margin-bottom: 8px; }
+.xts-overview .xts-panel { background: white; border: 1px solid #d2dce3; border-radius: 8px; padding: 14px 18px; margin-top: 12px; }
+.xts-overview .xts-status { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+.xts-overview .xts-chip { padding: 4px 10px; border-radius: 4px; background: #e3ecf4; color: #173b55; font-weight: 700; }
+.xts-overview [data-tone="warning"] { background: #fff0cc; color: #663d00; }
+.xts-overview [data-tone="fault"] { background: #fde4e0; color: #8a2119; }
+.xts-overview [data-tone="good"] { background: #dff3e8; color: #155438; }
+.xts-overview .xts-detail { margin-top: 6px; color: #475d6c; overflow-wrap: anywhere; }
+.xts-overview .xts-stations { display: grid; grid-template-columns: repeat(2, minmax(125px, 1fr)) minmax(280px, 3fr); gap: 8px; }
+.xts-overview .xts-station, .xts-overview .xts-batch { background: #f2f6f8; border: 1px solid #d9e4ea; border-radius: 5px; padding: 8px 10px; }
+.xts-overview .xts-batch { border-top: 3px solid #226c85; }
+.xts-overview .xts-batch-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 5px; }
+.xts-overview .xts-batch-grid .xts-station { background: white; }
+.xts-overview .xts-station strong { display: block; }
+.xts-overview table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.xts-overview th, .xts-overview td { text-align: left; padding: 3px 8px; border-bottom: 1px solid #e4ebef; }
+.xts-overview thead th { background: #e7eff4; }
+#XtsOverviewFooter .xts-command-detail {
+    box-sizing: border-box;
+    height: 100%;
+    overflow: auto;
+    padding: 6px 12px 48px;
+    border-top: 1px solid #d2dce3;
+    background: white;
+    color: #142938;
+    font: 16px/1.4 "Roboto Condensed", "Segoe UI", sans-serif;
+}
+.xts-command-detail p { margin: 0; }
+@media (max-width: 850px) {
+    .xts-overview .xts-stations { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .xts-overview .xts-batch { grid-column: 1 / -1; }
+}

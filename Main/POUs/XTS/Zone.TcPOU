@@ -1,0 +1,161 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.12">
+  <POU Name="Zone" Id="{de9b5dde-c203-4f4d-abe0-431568995536}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK Zone EXTENDS Objective
+VAR
+
+    internalStartPosition : LREAL;
+    internalEndPosition   : LREAL;
+	internalTrackId : DINT := 1; 
+
+    internalMoverList : MoverList;
+
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Folder Name="Methods" Id="{c12d9132-64a8-40b2-b1d9-3d115c20d531}" />
+    <Folder Name="Properties" Id="{90c52b3d-9a13-4439-896a-3c5f735e1216}" />
+    <Property Name="CurrentMoverList" Id="{fba40b8e-82e6-48ba-a30f-3cc9abb7a1fc}" FolderPath="Properties\">
+      <Declaration><![CDATA[PROPERTY CurrentMoverList : iMoverList]]></Declaration>
+      <Get Name="Get" Id="{9681b7d1-44db-47ce-812f-f41b5199fc2d}">
+        <Declaration><![CDATA[VAR
+    i : ulint;
+	moverTrackId: INT;
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[internalMoverList.UnregisterAll();
+
+FOR i := 1 TO SIZEOF(TrackedMovers) / SIZEOF(internalTrackedMovers[1]) DO
+    IF internalTrackedMovers[i] <> 0 AND_THEN internalTrackedMovers[i]^.IsTrackReady AND internalTrackedMovers[i]^.CurrentTrack <> 0 THEN
+		moverTrackId := internalTrackedMovers[i]^.CurrentTrack^.Id;
+		IF (moverTrackId = internalTrackId) THEN
+			IF internalStartPosition < internalEndPosition
+				   AND internalTrackedMovers[i]^.TrackInfo.TrackPosition > internalStartPosition
+				   AND internalTrackedMovers[i]^.TrackInfo.TrackPosition < internalEndPosition THEN
+				// Zone does NOT contain the rollover point, and DOES contain the mover
+	
+				internalMoverList.RegisterMover(internalTrackedMovers[i]^);
+	
+			ELSIF internalStartPosition > internalEndPosition
+					  AND (internalTrackedMovers[i]^.TrackInfo.TrackPosition > internalStartPosition
+					  OR internalTrackedMovers[i]^.TrackInfo.TrackPosition < internalEndPosition) THEN
+				// Zone DOES contain the rollover point, and DOES contain the mover
+	
+				internalMoverList.RegisterMover(internalTrackedMovers[i]^);
+	
+			ELSE
+				// Either the zone doesn't contain this mover,
+				// Or the StartPosition and EndPosition are coincident. Either way, add no movers
+			END_IF
+		END_IF
+    END_IF
+END_FOR
+
+CurrentMoverList := internalMoverList;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="EndPosition" Id="{0a5f097e-96c3-43a1-b536-04f368f24ca3}" FolderPath="Properties\">
+      <Declaration><![CDATA[PROPERTY EndPosition : LREAL]]></Declaration>
+      <Get Name="Get" Id="{a512e404-14bd-4b1c-9731-3bba7de351df}">
+        <Declaration><![CDATA[VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[EndPosition := internalEndPosition;]]></ST>
+        </Implementation>
+      </Get>
+      <Set Name="Set" Id="{5303700b-9c9b-41e5-8b19-d6050a760e26}">
+        <Declaration><![CDATA[VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[// todo add limit checks?
+internalEndPosition := EndPosition;]]></ST>
+        </Implementation>
+      </Set>
+    </Property>
+    <Method Name="GetMover" Id="{faabc650-b1f1-4ef7-8da9-de80f9ce94fc}" FolderPath="Methods\">
+      <Declaration><![CDATA[METHOD GetMover : REFERENCE TO Mover
+VAR_INPUT
+    Index     : USINT;                // 0 is find the first closest mover, 1 is find the second closest mover, 2 is find the third, etc. etc. etc.
+    Direction : Tc2_MC2.MC_Direction; // Positive = find the mover closest to the End Position. Negative = find the mover closest to the Start Position
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[
+
+
+IF Direction = MC_Positive_Direction THEN
+    GetMover REF= THIS^.CurrentMoverList.GetMoverByLocation(Index, THIS^.EndPosition, MC_Positive_Direction);
+	GetMover.SourceInstancePath		:= THIS^.InstancePath;
+ELSIF Direction = MC_Negative_Direction THEN
+    GetMover REF= THIS^.CurrentMoverList.GetMoverByLocation(Index, THIS^.StartPosition, MC_Negative_Direction);
+	GetMover.SourceInstancePath		:= THIS^.InstancePath;
+ELSE
+    GetMover REF= 0;
+END_IF
+
+// If the Zone has no mover to return given the input parameters, then return an imposter ErrorMover
+IF __ISVALIDREF(GetMover) = FALSE THEN
+	ErrorMover.SourceInstancePath	:= THIS^.InstancePath;
+	GetMover						REF= ErrorMover;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="StartPosition" Id="{aacc7e02-3b0c-44c1-b85c-a6193164623c}" FolderPath="Properties\">
+      <Declaration><![CDATA[PROPERTY StartPosition : LREAL]]></Declaration>
+      <Get Name="Get" Id="{3c066f4a-ee41-4a60-96e5-d5b56be91452}">
+        <Declaration><![CDATA[VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[StartPosition := internalStartPosition;]]></ST>
+        </Implementation>
+      </Get>
+      <Set Name="Set" Id="{c038cebd-9252-42ab-8a7b-34fa884ebed1}">
+        <Declaration><![CDATA[VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[// Todo add limit checks?
+internalStartPosition := StartPosition;]]></ST>
+        </Implementation>
+      </Set>
+    </Property>
+    <Property Name="TrackId" Id="{34504a8f-493b-0e04-3cea-a6a6de9a5490}" FolderPath="Properties\">
+      <Declaration><![CDATA[PROPERTY TrackId : DINT]]></Declaration>
+      <Get Name="Get" Id="{22604838-72af-02be-393b-0a8dbf53fe15}">
+        <Declaration><![CDATA[VAR
+END_VAR
+]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[TrackId := internalTrackId;]]></ST>
+        </Implementation>
+      </Get>
+      <Set Name="Set" Id="{40694441-9ba3-007e-1cfc-587dcbdae0b4}">
+        <Declaration><![CDATA[VAR
+END_VAR
+]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[internalTrackId := TrackId;]]></ST>
+        </Implementation>
+      </Set>
+    </Property>
+    <Property Name="ZoneLength" Id="{cc1fdc68-29d3-4f91-948b-3fe78f7d05d8}" FolderPath="Properties\">
+      <Declaration><![CDATA[{attribute 'monitoring' := 'call'}
+PROPERTY ZoneLength : LREAL]]></Declaration>
+      <Get Name="Get" Id="{6d92c621-884a-4d2c-8ab0-83911c1e9108}">
+        <Declaration><![CDATA[]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[IF internalStartPosition < internalEndPosition THEN
+    // Zone does NOT include the rollover point
+    ZoneLength := internalEndPosition - internalStartPosition;
+ELSIF internalStartPosition > internalEndPosition THEN
+    // Zone DOES include the rollover point
+    ZoneLength := internalEndPosition + (internalEndPosition + GVL.TRACK_LENGTH - internalStartPosition);
+ELSE
+    // Start and end position are coincident, ZL is 0
+    ZoneLength := 0;
+END_IF]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+  </POU>
+</TcPlcObject>

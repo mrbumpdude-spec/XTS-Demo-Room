@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4024.12">
+  <POU Name="Track" Id="{1d568bee-17b0-45d9-8c81-c6842c2a11d5}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK Track EXTENDS Objective IMPLEMENTS iTrack
+VAR_INPUT
+END_VAR
+VAR_OUTPUT
+END_VAR
+VAR
+	{attribute 'hide'}
+	internalOTCID			: OTCID;	// internal track id for use with MC_ActivateTrack
+	internalId				: INT;	// numeric track desigination i.e. "Track 1"
+	internalMoverList : MoverList;	// working list of movers on this track
+	internalIdIsSet			: BOOL; // track ID has been set, it is now ok to find the track OTCID
+	internalOTCIDIsSet		: BOOL;	// track OTCID has been set, track commands can now be run
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Folder Name="Methods" Id="{39635f7a-3c34-4d67-b666-c6e08a70323b}" />
+    <Folder Name="Properties" Id="{5266f954-d54f-4746-897a-a6f4b18b8998}" />
+    <Property Name="CurrentMoverCount" Id="{2d1d239b-a67a-0e41-2ac7-acd8761cf4c8}" FolderPath="Properties\">
+      <Declaration><![CDATA[PROPERTY CurrentMoverCount : DINT]]></Declaration>
+      <Get Name="Get" Id="{c0df9483-acae-0f74-08b2-039449688a39}">
+        <Declaration><![CDATA[VAR
+END_VAR
+]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[CurrentMoverCount := TrackedMoverCount;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="CurrentMoverList" Id="{359f7362-4b29-0531-16e4-30c0573c9a91}" FolderPath="Properties\">
+      <Declaration><![CDATA[PROPERTY CurrentMoverList : iMoverList]]></Declaration>
+      <Get Name="Get" Id="{60bc68b5-e5db-0d98-23eb-ecfa5a77a233}">
+        <Declaration><![CDATA[VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[CurrentMoverList := internalMoverList;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Cyclic" Id="{0fbacee0-46ef-088c-34f0-d7cb5b41b934}" FolderPath="Methods\">
+      <Declaration><![CDATA[METHOD Cyclic : BOOL
+VAR
+	nXpuTracks : UINT;
+END_VAR
+VAR_INST
+	nState : TrackCyclicState;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF internalIdIsSet AND NOT internalOTCIDIsSet THEN
+	CASE nState OF
+		TrackCyclicState.WAIT_FOR_ENV:	// wait for environment
+			IF Mediator.EnvironmentIsReady THEN
+				nState := TrackCyclicState.CHECK_ZERO_CASE;
+			END_IF
+		
+		TrackCyclicState.CHECK_ZERO_CASE: // check for zero special case
+			IF (internalId = 0) THEN
+				// zero does not require initialization
+				nState := TrackCyclicState.SET_INITIALIZED;
+			ELSE
+				nState := TrackCyclicState.CHECK_TRACK_COUNT;
+			END_IF;
+	
+		TrackCyclicState.CHECK_TRACK_COUNT:	// check for track count
+			nXpuTracks := Mediator.XPU.P_TrackCount;
+			IF (internalId > UINT_TO_INT(nXpuTracks)) THEN
+				// more tracks declared than defined in the XPU
+				// this is considered deilberate and OK, no further initialization required
+				nState := TrackCyclicState.SET_INITIALIZED;
+			ELSE
+				nState := TrackCyclicState.GET_OTCID;
+			END_IF;
+				
+		TrackCyclicState.GET_OTCID: // get otcid
+			internalOTCID := Mediator.XPU.P_TrackOids[internalId];
+			nState :=TrackCyclicState.SET_INITIALIZED;
+			
+		TrackCyclicState.SET_INITIALIZED: // set intitialized and rewind
+			nState := TrackCyclicState.WAIT_FOR_ENV;
+			internalOTCIDIsSet := TRUE;
+			
+	END_CASE
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Id" Id="{bc141487-48e4-021d-1b8b-19fa2c77c46e}" FolderPath="Properties\">
+      <Declaration><![CDATA[PROPERTY Id : INT]]></Declaration>
+      <Get Name="Get" Id="{5dbdca49-4776-084f-23a4-b7b52bdccbfc}">
+        <Declaration><![CDATA[VAR
+END_VAR
+]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Id := internalId;]]></ST>
+        </Implementation>
+      </Get>
+      <Set Name="Set" Id="{8e0384d9-fde2-0570-1441-0e0a49713398}">
+        <Declaration><![CDATA[VAR
+END_VAR
+]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[internalId := Id;
+// internal flag noting this value has been set this allows 0 (special case) to be used
+internalIdIsSet := TRUE;
+]]></ST>
+        </Implementation>
+      </Set>
+    </Property>
+    <Property Name="isInitialized" Id="{a010b7aa-b890-0ceb-3883-720b25186af2}" FolderPath="Properties\">
+      <Declaration><![CDATA[PROPERTY isInitialized : bool]]></Declaration>
+      <Get Name="Get" Id="{8d3e9ef0-8df9-0a5c-34fa-bc058f56c77c}">
+        <Declaration><![CDATA[VAR
+END_VAR
+]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[isInitialized := internalIdIsSet and internalOTCIDIsSet;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="OTCID" Id="{dcb2dd98-b4d1-0928-1caf-998c96e183e9}" FolderPath="Properties\">
+      <Declaration><![CDATA[PROPERTY OTCID : OTCID]]></Declaration>
+      <Get Name="Get" Id="{2c637409-cdfd-0044-03ac-42f38e6d51b4}">
+        <Declaration><![CDATA[VAR
+END_VAR
+]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[OTCID := internalOTCID;]]></ST>
+        </Implementation>
+      </Get>
+      <Set Name="Set" Id="{0ae5c3d3-9ea8-01d6-15e0-675b4a5b4cb0}">
+        <Declaration><![CDATA[VAR
+END_VAR
+]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[internalOTCID := OTCID;
+// internal flag, pauses track methods until fbxtsenvironment has provided OTCIDs for each track
+internalOTCIDIsSet := TRUE;]]></ST>
+        </Implementation>
+      </Set>
+    </Property>
+    <Method Name="RegisterMover" Id="{91ee63c8-16e6-0d11-1bc4-051a0b49e848}" FolderPath="Methods\">
+      <Declaration><![CDATA[METHOD RegisterMover : BOOL
+VAR_INPUT
+    NewMover : REFERENCE TO Mover;
+END_VAR
+VAR
+	i : ULINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// call the parent function
+SUPER^.RegisterMover(NewMover);
+
+// update the internal MoverList
+// this saves us the time of generating it on every call to CurrentMoverCount
+internalMoverList.UnregisterAll();
+
+FOR i := 1 TO SIZEOF(internalTrackedMovers) / SIZEOF(internalTrackedMovers[1]) DO
+    IF internalTrackedMovers[i] <> 0 THEN
+		internalMoverList.RegisterMover(internalTrackedMovers[i]^);
+	END_IF
+END_FOR;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="UnregisterAll" Id="{331df7c2-5517-0c9f-2789-611ea232bb66}" FolderPath="Methods\">
+      <Declaration><![CDATA[METHOD UnregisterAll : BOOL
+VAR_INPUT
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// call the parent function
+SUPER^.UnregisterAll();
+
+// update the internal MoverList
+// this saves us the time of generating it on every call to CurrentMoverCount
+internalMoverList.UnregisterAll();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="UnregisterMover" Id="{81fa567d-a876-0c41-1aea-870e51858476}" FolderPath="Methods\">
+      <Declaration><![CDATA[METHOD UnregisterMover : BOOL
+VAR_INPUT
+    RemovingMover : REFERENCE TO Mover;
+END_VAR
+VAR
+	i : ULINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// call the parent function
+SUPER^.UnregisterMover(RemovingMover);
+
+// update the internal MoverList
+// this saves us the time of generating it on every call to CurrentMoverCount
+internalMoverList.UnregisterAll();
+
+FOR i := 0 TO SIZEOF(TrackedMovers) / SIZEOF(internalTrackedMovers[1]) - 1 DO
+    IF internalTrackedMovers[i] <> 0 THEN
+		internalMoverList.RegisterMover(internalTrackedMovers[i]^);
+	END_IF
+END_FOR;]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>
