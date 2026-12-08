@@ -12,6 +12,7 @@
         </section>
     </main>
     </div>
+    <div id="IvSimulationOpen" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-text="IV Line Simulation" data-tchmi-zindex="1" data-tchmi-top="6" data-tchmi-right="12" data-tchmi-width="145" data-tchmi-height="30"></div>
     <div id="XtsTrackRegion" data-tchmi-type="TcHmi.Controls.System.TcHmiRegion" data-tchmi-left="12" data-tchmi-right="33" data-tchmi-right-unit="%" data-tchmi-top="92" data-tchmi-bottom="166" data-tchmi-target-content="Pages/XtsTrack.content"></div>
     <div id="XtsBatchPanel" data-tchmi-type="TcHmi.Controls.System.TcHmiContainer" data-tchmi-top="92" data-tchmi-right="12" data-tchmi-width="31" data-tchmi-width-unit="%" data-tchmi-bottom="166">
         <div id="XtsBatchTitle" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="14" data-tchmi-right="14" data-tchmi-top="10" data-tchmi-height="28" data-tchmi-text="Batch status" data-tchmi-text-font-weight="Bold"></div>

@@ -17,3 +17,5 @@ engineering.html
 liveview_*.html
 tchmipublish.journal.json
 *.XtsMoverMappings*.json
+
+/.cache/

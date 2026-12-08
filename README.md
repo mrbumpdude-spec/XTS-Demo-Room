@@ -38,3 +38,13 @@ The solution references `Beckhoff.TwinCAT.HMI.XTS.Controls` 4.4.5 and `Beckhoff.
 The control's `TargetName` is `DemoRoomXts`. Check the same name under **TcXtsHmiServerExtension → TARGET_SYSTEMS**. The workstation profile uses AMS Net ID `169.254.28.94.1.1`, and the IPC-hosted `remote` profile uses the IPC's local XTS runtime at `127.0.0.1.1.1`. These are XTS View targets. The PLC ADS profiles are configured separately. When publishing with **XTS HMI Panel**, include **TcXtsHmiServerExtension**. [Beckhoff extension configuration](https://infosys.beckhoff.com/content/1033/xts_software/10732193291.html)
 
 Confirm the track and eight mover IDs in Live View before publishing. The track's native station markers are disabled pending verification of the stations exposed by the running XTS model. The batch panel reads its staging positions and occupancy from the existing PLC interface.
+
+## IV Line Simulation
+
+Keep the internal `Reference/XTS_Flexible_IV_Bag_Filler-main` directory beside the `XTS Demo Room` solution directory. From the solution directory, run:
+
+```powershell
+node .\scripts\build-iv-line-simulation.cjs
+```
+
+The first build restores the dependencies pinned by the reference lockfile. Subsequent builds can use `--offline`. Build `TcHmiProject1` in XAE after generating the bundle so the project picks up `Imports/IVLineSimulation/preview.bundle.js`. Use the existing XTS HMI Panel profile when publishing. The published page requires only its local HTML and bundle. Keep the reference, build cache, and generated bundle private.

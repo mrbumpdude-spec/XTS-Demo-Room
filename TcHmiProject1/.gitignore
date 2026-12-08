@@ -5,6 +5,7 @@
 engineering.html
 tchmipublish.journal.json
 liveview_*
+Imports/IVLineSimulation/preview.bundle.js
 *.cache
 *.db-shm
 *.db-wal

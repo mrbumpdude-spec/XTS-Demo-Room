@@ -13,6 +13,13 @@
  "iconActive": "%tr%TR_Icon_StartPage_active%/tr%",
  "iconPressed": "%tr%TR_Icon_StartPage_pressed%/tr%"},
 {
+ "id": "IvLineSimulation",
+ "name": "%l%L_IvLineSimulation%/l%",
+ "content": "Pages/IvLineSimulation.content",
+ "icon": "%tr%TR_Icon_StartPage_normal%/tr%",
+ "iconActive": "%tr%TR_Icon_StartPage_active%/tr%",
+ "iconPressed": "%tr%TR_Icon_StartPage_pressed%/tr%"},
+{
  "id": "XtsDiagnostics",
  "name": "%l%L_XtsDiagnostics%/l%",
  "content": "Pages/XtsDiagnostics.content",
@@ -205,7 +212,24 @@
                 }
             ]</script></div><div id="Region_Center" data-tchmi-type="TcHmi.Controls.System.TcHmiRegion" data-tchmi-left="%ctrl%Accordion_Navigation_Left::Width%/ctrl%" data-tchmi-top="%ctrl%Header_Top::Height%/ctrl%" data-tchmi-target-content="Pages/StartPage.content" data-tchmi-scrolling="Yes" data-tchmi-bottom="0" data-tchmi-right="0">
 
-<script data-tchmi-target-attribute="data-tchmi-class-names" type="application/json">[]</script></div><script data-tchmi-target-attribute="data-tchmi-trigger" type="application/json">[ 
+<script data-tchmi-target-attribute="data-tchmi-class-names" type="application/json">[]</script></div>
+    <div id="IvSimulationShell" data-tchmi-type="TcHmi.Controls.System.TcHmiContainer" data-tchmi-zindex="5" data-tchmi-visibility="Collapsed" data-tchmi-left="%ctrl%Accordion_Navigation_Left::Width%/ctrl%" data-tchmi-top="%ctrl%Header_Top::Height%/ctrl%" data-tchmi-bottom="0" data-tchmi-right="0">
+        <div id="IvSimulationHeading" data-tchmi-type="TcHmi.Controls.System.TcHmiHtmlHost" data-tchmi-top="0" data-tchmi-left="0" data-tchmi-right="0" data-tchmi-height="140">
+            <section class="xts-simulation-heading" aria-label="IV Line Simulation">
+                <h1>IV Line Simulation</h1>
+                <p>12 movers · 4-up nitrogen and liquid filling.</p>
+                <p id="IvSimulationStatus" role="status">Loading the local simulation scene.</p>
+            </section>
+        </div>
+        <div id="IvSimulationBack" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-text="Live Demo" data-tchmi-zindex="1" data-tchmi-left="12" data-tchmi-top="67" data-tchmi-width="88" data-tchmi-height="36"></div>
+        <div id="IvSimulationPlay" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-text="Play" data-tchmi-is-enabled="false" data-tchmi-zindex="1" data-tchmi-left="108" data-tchmi-top="67" data-tchmi-width="68" data-tchmi-height="36"></div>
+        <div id="IvSimulationReset" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-text="Reset" data-tchmi-is-enabled="false" data-tchmi-zindex="1" data-tchmi-left="184" data-tchmi-top="67" data-tchmi-width="68" data-tchmi-height="36"></div>
+        <div id="IvSimulationFit" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-text="Fit View" data-tchmi-is-enabled="false" data-tchmi-zindex="1" data-tchmi-left="260" data-tchmi-top="67" data-tchmi-width="76" data-tchmi-height="36"></div>
+        <div id="IvSimulationScene" data-tchmi-type="TcHmi.Controls.System.TcHmiHtmlHost" data-tchmi-top="140" data-tchmi-left="12" data-tchmi-right="12" data-tchmi-bottom="12">
+            <iframe id="IvSimulationFrame" title="IV Line Simulation 3D scene" sandbox="allow-scripts"></iframe>
+        </div>
+    </div>
+<script data-tchmi-target-attribute="data-tchmi-trigger" type="application/json">[
                 {   
                     "event": "%ctx%owner::RenderedWidth%/ctx%", 
                     "actions": [ 

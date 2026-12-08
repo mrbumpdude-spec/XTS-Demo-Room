@@ -142,6 +142,7 @@
     <Folder Include="Server\TcHmiSqliteLogger\" />
     <Folder Include="Server\TcHmiSrv\" />
     <Folder Include="Server\TcHmiUserManagement\" />
+    <Folder Include="Server\TcXtsHmiServerExtension\" />
     <Folder Include="Themes" />
     <Folder Include="Themes\Base-Dark\Images\" />
     <Folder Include="Themes\Base-Dark\Images\Events\" />
@@ -170,6 +171,12 @@
     <Content Include="Pages\XtsTrack.content">
       <SubType>Content</SubType>
     </Content>
+    <Content Include="Pages\IvLineSimulation.content">
+      <SubType>Content</SubType>
+    </Content>
+    <Content Include="Pages\IvLineSimulation.js" />
+    <Content Include="Imports\IVLineSimulation\index.html" />
+    <Content Include="Imports\IVLineSimulation\preview.bundle.js" Condition="Exists('Imports\IVLineSimulation\preview.bundle.js')" />
     <Content Include="Pages\XtsDiagnostics.content">
       <SubType>Content</SubType>
     </Content>

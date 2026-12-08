@@ -38,6 +38,24 @@
 #XtsBatchWaiting { border-radius: 4px; }
 #XtsBatchWaiting[data-wait="collecting"] { background: #e3ecf4; }
 #XtsBatchWaiting[data-wait="downstream"] { background: #fff0cc; }
+#IvSimulationShell { background: #edf2f5; }
+.xts-simulation-heading {
+    padding: 8px 12px;
+    color: #142938;
+    font: 16px/1.4 "Roboto Condensed", "Segoe UI", sans-serif;
+}
+.xts-simulation-heading h1 { margin: 0; font-size: 24px; }
+.xts-simulation-heading p { margin: 0; }
+#IvSimulationStatus { padding-top: 48px; }
+#IvSimulationFrame {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    border: 1px solid #d2dce3;
+    border-radius: 8px;
+    background: #1d2125;
+}
 .xts-overview table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .xts-overview th, .xts-overview td { text-align: left; padding: 3px 8px; border-bottom: 1px solid #e4ebef; }
 .xts-overview thead th { background: #e7eff4; }

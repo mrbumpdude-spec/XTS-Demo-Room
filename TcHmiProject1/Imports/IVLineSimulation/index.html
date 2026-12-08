@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+    <title>IV Line Simulation scene</title>
+    <style>
+        html, body { margin: 0; height: 100%; background: #1d2125; }
+        #host { position: absolute; inset: 0; }
+        #info { position: absolute; left: 16px; bottom: 12px; margin: 0; color: #e4e9ec; font: 16px Arial, sans-serif; }
+        #host:not(.unavailable):has(canvas) + #info { display: none; }
+    </style>
+</head>
+<body>
+    <div id="host"></div>
+    <p id="info" role="status">Loading the local simulation scene.</p>
+    <script src="preview.bundle.js"></script>
+</body>
+</html>
