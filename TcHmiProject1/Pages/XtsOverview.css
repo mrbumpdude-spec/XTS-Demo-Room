@@ -1,4 +1,7 @@
-#XtsOverviewBody .xts-overview {
+#StartPage, #XtsDiagnostics {
+    background: #edf2f5;
+}
+#XtsOverviewHeader .xts-overview, #XtsDiagnosticsBody .xts-overview {
     box-sizing: border-box;
     height: 100%;
     overflow: auto;
@@ -7,6 +10,12 @@
     color: #142938;
     font: 16px/1.4 "Roboto Condensed", "Segoe UI", sans-serif;
 }
+#XtsOverviewHeader .xts-live-header {
+    padding: 8px 12px;
+}
+#XtsOverviewHeader h1 { font-size: 24px; }
+#XtsOverviewHeader .xts-panel { margin-top: 4px; padding: 4px 10px; }
+#XtsOverviewHeader .xts-detail { margin-top: 0; }
 .xts-overview * { box-sizing: border-box; }
 .xts-overview h1, .xts-overview h2, .xts-overview p { margin: 0; }
 .xts-overview h1 { font-size: 34px; }
@@ -18,12 +27,17 @@
 .xts-overview [data-tone="fault"] { background: #fde4e0; color: #8a2119; }
 .xts-overview [data-tone="good"] { background: #dff3e8; color: #155438; }
 .xts-overview .xts-detail { margin-top: 6px; color: #475d6c; overflow-wrap: anywhere; }
-.xts-overview .xts-stations { display: grid; grid-template-columns: repeat(2, minmax(125px, 1fr)) minmax(280px, 3fr); gap: 8px; }
-.xts-overview .xts-station, .xts-overview .xts-batch { background: #f2f6f8; border: 1px solid #d9e4ea; border-radius: 5px; padding: 8px 10px; }
-.xts-overview .xts-batch { border-top: 3px solid #226c85; }
-.xts-overview .xts-batch-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 5px; }
-.xts-overview .xts-batch-grid .xts-station { background: white; }
-.xts-overview .xts-station strong { display: block; }
+#XtsTrackRegion, #XtsBatchPanel {
+    background: white;
+    border: 1px solid #d2dce3;
+    border-radius: 8px;
+}
+#XtsBatchPanel { overflow: auto; }
+#XtsBatchTitle { font-size: 21px; font-weight: 700; }
+#XtsBatchOccupied, #XtsBatchWaiting { font-weight: 700; }
+#XtsBatchWaiting { border-radius: 4px; }
+#XtsBatchWaiting[data-wait="collecting"] { background: #e3ecf4; }
+#XtsBatchWaiting[data-wait="downstream"] { background: #fff0cc; }
 .xts-overview table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .xts-overview th, .xts-overview td { text-align: left; padding: 3px 8px; border-bottom: 1px solid #e4ebef; }
 .xts-overview thead th { background: #e7eff4; }
@@ -38,7 +52,14 @@
     font: 16px/1.4 "Roboto Condensed", "Segoe UI", sans-serif;
 }
 .xts-command-detail p { margin: 0; }
-@media (max-width: 850px) {
-    .xts-overview .xts-stations { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .xts-overview .xts-batch { grid-column: 1 / -1; }
+@media (max-width: 800px) {
+    #StartPage { min-height: 1080px; }
+    #XtsTrackRegion { right: 12px !important; height: 390px !important; bottom: auto !important; }
+    #XtsBatchPanel {
+        top: 494px !important;
+        left: 12px !important;
+        width: auto !important;
+        height: 396px !important;
+        bottom: auto !important;
+    }
 }

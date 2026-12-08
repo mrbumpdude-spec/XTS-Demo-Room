@@ -71,6 +71,20 @@
   "controls": [],
   "content": [
     {
+      "url": "Pages/XtsTrack.content",
+      "preload": false,
+      "keepAlive": false,
+      "loadSync": false,
+      "preloadBindings": false
+    },
+    {
+      "url": "Pages/XtsDiagnostics.content",
+      "preload": false,
+      "keepAlive": false,
+      "loadSync": false,
+      "preloadBindings": false
+    },
+    {
       "url": "Pages/Events.content",
       "preload": false,
       "keepAlive": false,
@@ -346,6 +360,13 @@
     "symbolWriteError": "ReadBack"
   },
   "packages": [
+    {
+      "name": "Beckhoff.TwinCAT.HMI.XTS.Controls",
+      "basePath": "/Beckhoff.TwinCAT.HMI.XTS.Controls",
+      "symbols": {
+        "package": {}
+      }
+    },
     {
       "name": "Beckhoff.TwinCAT.HMI.BaseTemplate",
       "basePath": "/Beckhoff.TwinCAT.HMI.BaseTemplate",

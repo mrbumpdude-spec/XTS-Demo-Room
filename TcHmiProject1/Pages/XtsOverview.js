@@ -14,6 +14,10 @@
     const feedbackStates = { Enable: [10, 20], Start: [30], Stop: [40, 50], Disable: [60, 0] };
     const demoModes = { 0: "Classic Demo", 1: "IV Bag Demo" };
     const ivSteps = { 0: "Collecting", 10: "Docking", 20: "Dispensing", 30: "Retracting nozzles", 40: "Fill complete", 50: "Releasing batch" };
+    const batchControls = {
+        "demo-mode": "XtsBatchMode", batch: "XtsBatchOccupied",
+        sequence: "XtsBatchWaiting", "iv-process": "XtsBatchProcess"
+    };
     const point = (name, type) => [prefix + name, type];
     const points = [
         point("MachineState", "number"),
@@ -44,12 +48,23 @@
 
     function field(current, name, value, tone) {
         const element = current.root.querySelector('[data-field="' + name + '"]');
+        if (!element) {
+            if (current.live && batchControls[name]) TcHmi.Controls.get(batchControls[name])?.setText(value);
+            return;
+        }
         if (element.textContent !== value) element.textContent = value;
         if (tone) element.dataset.tone = tone;
     }
 
     function cell(current, key, index, text) {
         const element = current.root.querySelector('[data-' + key + '="' + index + '"]');
+        if (!element) {
+            if (current.live && key === "station" && index >= 2) {
+                TcHmi.Controls.get("XtsBatchStation" + index)?.setText(
+                    "Station " + index + " · " + stations[index] + " mm · " + text);
+            }
+            return;
+        }
         if (element.textContent !== text) element.textContent = text;
     }
 
@@ -92,7 +107,8 @@
         field(current, "connection", full ? "PLC data live" :
             connected ? "PLC data incomplete" : "PLC data unavailable",
             full ? "good" : "warning");
-        current.root.querySelector('[data-field="data-diagnostics"]').hidden = !connected || full;
+        const diagnostics = current.root.querySelector('[data-field="data-diagnostics"]');
+        if (diagnostics) diagnostics.hidden = !connected || full;
         field(current, "data-summary", current.values.size + " of " + points.length + " PLC values received");
         field(current, "data-detail", current.readIssues.join("  /  "));
 
@@ -146,8 +162,7 @@
         const ivOccupied = value(current, "IVBatchOccupied");
         const downstreamBusy = value(current, "IVDownstreamBusy");
         const ivCount = value(current, "IVCompletedBatches");
-        current.root.querySelector('[data-field="iv-process"]').hidden = mode !== 1;
-        field(current, "iv-process", (ivSteps[ivStep] || "Step unavailable") + " · " +
+        field(current, "iv-process", mode !== 1 ? "" : (ivSteps[ivStep] || "Step unavailable") + " · " +
             (ivOccupied === undefined ? "Assignments unavailable" : ivOccupied + " of 3 assigned movers confirmed") +
             " · Completed batches: " + (ivCount ?? "—") + " · Downstream: " +
             (downstreamBusy === undefined ? "unavailable" : downstreamBusy ? "simulated busy" : "ready"));
@@ -157,7 +172,7 @@
                 (states[machineState] || "in state " + machineState).toLowerCase() + ".";
         } else if (mode === 1 && machineState === 30) {
             if (ivStep === 0) {
-                waiting = ivOccupied === 2 ? "Waiting for third mover" : "Waiting for assigned movers to reach the batch positions.";
+                waiting = ivOccupied === 2 ? "Waiting for third carrier" : "Waiting for assigned movers to reach the batch positions.";
             } else if (ivStep === 40) {
                 waiting = downstreamBusy === undefined ? "Fill complete · downstream status unavailable" :
                     downstreamBusy ? "Fill complete · waiting for downstream" : "Fill complete · downstream ready";
@@ -173,6 +188,12 @@
             waiting = activity.length ? activity.join("  /  ") : "Awaiting station arrivals.";
         }
         field(current, "sequence", waiting);
+        if (current.live) {
+            const waitingPanel = document.getElementById("XtsBatchWaiting");
+            if (waitingPanel) waitingPanel.dataset.wait =
+                mode === 1 && machineState === 30 && ivStep === 40 && downstreamBusy === true ? "downstream" :
+                    mode === 1 && machineState === 30 && ivStep === 0 ? "collecting" : "";
+        }
 
         for (const id of movers) {
             const position = value(current, "MoverTrackPosition" + id);
@@ -255,18 +276,21 @@
         }
     }
 
-    function detach() {
-        if (!session) return;
+    function detach(page) {
+        if (!session || (page && session.page !== page)) return;
         clearInterval(session.timer);
         clearTimeout(session.pending?.timer);
         session = undefined;
     }
 
-    function attach() {
+    function attach(page) {
         detach();
-        const root = document.getElementById("StartPage");
+        const root = document.getElementById(page);
         if (!root) return;
-        const current = { root, values: new Map(), readIssues: [], lastRead: -Infinity, readPending: false, pending: null };
+        const current = {
+            page, root, live: page === "StartPage",
+            values: new Map(), readIssues: [], lastRead: -Infinity, readPending: false, pending: null
+        };
         session = current;
         current.timer = setInterval(() => poll(current), 350);
         poll(current);
@@ -274,7 +298,7 @@
 
     function send(name) {
         const current = session;
-        if (!current) return;
+        if (!current?.live) return;
         if (!canSend(current, name)) {
             field(current, "command-note", name + " is unavailable in the current machine state or data connection.");
             return;
@@ -289,7 +313,7 @@
 
     function selectMode(mode) {
         const current = session;
-        if (!current || !canSelectMode(current, mode)) return;
+        if (!current?.live || !canSelectMode(current, mode)) return;
         submit(current, "demo", demoModes[mode], "DemoModeRequest", mode, sample =>
             value(sample, "DemoMode") === mode && value(sample, "DemoModeRequest") === -1 ?
                 demoModes[mode] + " selected." : undefined);
@@ -297,7 +321,7 @@
 
     function toggleDownstream() {
         const current = session;
-        if (!current || !canToggleDownstream(current)) return;
+        if (!current?.live || !canToggleDownstream(current)) return;
         const busy = !value(current, "IVDownstreamBusy");
         submit(current, "demo", "Downstream simulation", "IVDownstreamBusy", busy, sample =>
             value(sample, "IVDownstreamBusy") === busy ?
@@ -343,8 +367,10 @@
         if (request === null) finish(name + " request could not be sent.");
     }
 
-    TcHmi.EventProvider.register("StartPage.onAttached", attach);
-    TcHmi.EventProvider.register("StartPage.onDetached", detach);
+    for (const page of ["StartPage", "XtsDiagnostics"]) {
+        TcHmi.EventProvider.register(page + ".onAttached", () => attach(page));
+        TcHmi.EventProvider.register(page + ".onDetached", () => detach(page));
+    }
     for (const name of commands) {
         TcHmi.EventProvider.register("XtsCommand" + name + ".onPressed", () => send(name));
     }

@@ -122,6 +122,13 @@
             "PROCESSID": -1,
             "REQUIRED": true,
             "STARTUPTYPE": 1
+        },
+        "TcXtsHmiServerExtension": {
+            "ENABLED": true,
+            "NAME": "TcXtsHmiServerExtension",
+            "PATH": "..\\..\\Packages\\Beckhoff.TwinCAT.HMI.XTS.4.4.3\\runtimes\\any\\native\\",
+            "REQUIRED": false,
+            "STARTUPTYPE": 1
         }
     },
     "FILES": {
@@ -6361,6 +6368,7 @@
         "/Beckhoff.TwinCAT.HMI.Functions": "..\\..\\Packages\\Beckhoff.TwinCAT.HMI.Functions.14.8.7\\runtimes\\native1.12-tchmi",
         "/Beckhoff.TwinCAT.HMI.PackML": "..\\..\\Packages\\Beckhoff.TwinCAT.HMI.PackML.14.7.4\\runtimes\\native1.12-tchmi",
         "/Beckhoff.TwinCAT.HMI.ResponsiveNavigation": "..\\..\\Packages\\Beckhoff.TwinCAT.HMI.ResponsiveNavigation.14.7.6\\runtimes\\native1.12-tchmi",
-        "/bin": "..\\..\\TcHmiProject1\\bin\\"
+        "/bin": "..\\..\\TcHmiProject1\\bin\\",
+        "/Beckhoff.TwinCAT.HMI.XTS.Controls": "..\\..\\Packages\\Beckhoff.TwinCAT.HMI.XTS.Controls.4.4.5\\runtimes\\native1.12-tchmi"
     }
 }

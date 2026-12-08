@@ -167,11 +167,27 @@
     <Content Include="Pages\StartPage.content">
       <SubType>Content</SubType>
     </Content>
+    <Content Include="Pages\XtsTrack.content">
+      <SubType>Content</SubType>
+    </Content>
+    <Content Include="Pages\XtsDiagnostics.content">
+      <SubType>Content</SubType>
+    </Content>
+    <Content Include="Server\TcXtsHmiServerExtension\TcXtsHmiServerExtension.Config.default.json">
+      <SubType>Content</SubType>
+    </Content>
+    <Content Include="Server\TcXtsHmiServerExtension\TcXtsHmiServerExtension.Config.remote.json">
+      <SubType>Content</SubType>
+    </Content>
+    <Content Include="Server\TcXtsHmiServerExtension\TcXtsHmiServerExtension.Storage.json">
+      <SubType>Content</SubType>
+    </Content>
     <Content Include="Pages\XtsOverview.css" />
     <Content Include="Pages\XtsOverview.js" />
     <Content Include="Server\ADS\ADS.Config.default.json">
       <SubType>Content</SubType>
     </Content>
+    <Content Include="Server\ADS\ADS.Config.default.json" />
     <Content Include="Server\ADS\ADS.Config.remote.json">
       <SubType>Content</SubType>
     </Content>

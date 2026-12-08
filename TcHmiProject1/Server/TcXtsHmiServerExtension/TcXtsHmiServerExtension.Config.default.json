@@ -1,0 +1,10 @@
+{
+    "TARGET_SYSTEMS": {
+        "DemoRoomXts": {
+            "NETID": "169.254.28.94.1.1",
+            "UPDATE_RATE": 8,
+            "UPDATE_RATE_DIAG": 100,
+            "EXPECTED_XPU_COUNT": 1
+        }
+    }
+}

@@ -298,7 +298,7 @@ test("HMI verifies 54 values, all four mover families, and reconnect without wri
             assert.deepEqual(remote[alias], standard[alias]);
         }
     }
-    const page = read(hmiRoot + "Pages/StartPage.content");
+    const page = read(hmiRoot + "Pages/XtsDiagnostics.content");
     assert.deepEqual([...page.matchAll(/<th scope="row">(\d+)<\/th>/g)].map(m => +m[1]), [1, 2, 3, 4, 5, 6, 7, 8]);
     for (const name of ["DemoMode", "DemoModeRequest", "IVStep", "IVBatchOccupied", "IVDownstreamBusy", "IVCompletedBatches"]) {
         assert.deepEqual(remote[prefix + name], standard[prefix + name]);
@@ -307,6 +307,8 @@ test("HMI verifies 54 values, all four mover families, and reconnect without wri
     const events = {};
     const fields = {};
     const enabled = {};
+    const nativeText = {};
+    const waitingPanel = { dataset: {} };
     const writes = [];
     let ready = true;
     let poll;
@@ -318,11 +320,24 @@ test("HMI verifies 54 values, all four mover families, and reconnect without wri
     data("DemoModeRequest", -1);
     const ctx = {
         performance: { now: () => clock },
-        document: { getElementById: () => ({ querySelector: key => fields[key] ??= { textContent: "", dataset: {} } }) },
+        document: {
+            getElementById(id) {
+                if (id === "XtsBatchWaiting") return waitingPanel;
+                return {
+                    querySelector(key) {
+                        if (id === "StartPage" && /data-field="(sequence|batch|demo-mode|iv-process)"|data-station=/.test(key)) return null;
+                        return fields[key] ??= { textContent: "", dataset: {} };
+                    }
+                };
+            }
+        },
         setInterval: fn => (poll = fn, 1), clearInterval() {}, setTimeout: () => 1, clearTimeout() {},
         TcHmi: {
             Errors: { NONE: 0 }, EventProvider: { register: (name, fn) => { events[name] = fn; } },
-            Controls: { get: name => ({ setIsEnabled: on => { enabled[name] = on; }, setText() {} }) },
+            Controls: { get: name => ({
+                setIsEnabled: on => { enabled[name] = on; },
+                setText: text => { nativeText[name] = text; }
+            }) },
             Server: {
                 isReady: () => ready,
                 readSymbolEx(keys, _, callback) {
@@ -348,18 +363,47 @@ test("HMI verifies 54 values, all four mover families, and reconnect without wri
     assert.deepEqual(writes, [[prefix + "DemoModeRequest", 1]]);
     data("DemoMode", 1); data("MachineState", 30); data("IVBatchOccupied", 2);
     clock += 350; poll();
-    assert.equal(fields['[data-field="sequence"]'].textContent, "Waiting for third mover");
+    assert.equal(nativeText.XtsBatchWaiting, "Waiting for third carrier");
+    assert.equal(waitingPanel.dataset.wait, "collecting");
     assert.equal(enabled.XtsDemoClassic, false);
     events["XtsDemoHold.onPressed"]();
     assert.deepEqual(writes.at(-1), [prefix + "IVDownstreamBusy", true]);
     assert.equal(enabled.XtsCommandStop, true);
     data("IVStep", 40); data("IVDownstreamBusy", true);
     clock += 350; poll();
-    assert.equal(fields['[data-field="sequence"]'].textContent, "Fill complete · waiting for downstream");
+    assert.equal(nativeText.XtsBatchWaiting, "Fill complete · waiting for downstream");
+    assert.equal(waitingPanel.dataset.wait, "downstream");
     ready = false; poll();
     assert(Object.values(enabled).every(on => on === false));
     events["XtsDemoHold.onPressed"]();
     ready = true; clock += 350; poll();
     assert.equal(writes.length, 2);
     assert.equal(fields['[data-field="connection"]'].textContent, "PLC data live");
+    events["XtsDiagnostics.onAttached"]();
+    events["StartPage.onDetached"]();
+    poll();
+    assert.equal(fields['[data-mover-position="8"]'].textContent, "0.0");
+    events["XtsCommandStop.onPressed"]();
+    assert.equal(writes.length, 2);
+});
+
+test("Live Demo hosts the Beckhoff XTS control and keeps operator diagnostics separate", () => {
+    const live = read(hmiRoot + "Pages/StartPage.content");
+    const track = read(hmiRoot + "Pages/XtsTrack.content");
+    const diag = read(hmiRoot + "Pages/XtsDiagnostics.content");
+    assert.match(live, /id="XtsTrackRegion"[^>]*data-tchmi-target-content="Pages\/XtsTrack.content"/);
+    assert.match(track, /data-tchmi-type="TcHmi\.XTS\.Controls\.XtsView"/);
+    assert.match(track, /"TextType": "MoverId"/);
+    assert.match(track, /data-tchmi-displayStations="false"/);
+    const target = track.match(/data-tchmi-targetName="([^"]+)"/)[1];
+    for (const [profile, netid] of [["default", "169.254.28.94.1.1"], ["remote", "127.0.0.1.1.1"]]) {
+        const file = "Server/TcXtsHmiServerExtension/TcXtsHmiServerExtension.Config." + profile + ".json";
+        assert.equal(JSON.parse(read(hmiRoot + file)).TARGET_SYSTEMS[target].NETID, netid);
+    }
+    const batch = live.slice(live.indexOf('id="XtsBatchPanel"'), live.indexOf('id="XtsOverviewFooter"'));
+    assert.match(batch, /TcHmi\.Controls\.Beckhoff\.TcHmiTextblock/);
+    assert.match(batch, /id="XtsDemoHold"/);
+    assert.doesNotMatch(live, /<tbody>|data-field="data-diagnostics"/);
+    assert.match(diag, /<tbody>/);
+    assert.match(diag, /data-field="data-diagnostics"/);
 });

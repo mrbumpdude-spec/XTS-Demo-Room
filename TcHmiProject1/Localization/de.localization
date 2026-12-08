@@ -2,7 +2,8 @@
   "$schema": "../../Packages/Beckhoff.TwinCAT.HMI.Framework.14.8.48/runtimes/native1.12-tchmi/Schema/LocalizationDescription.Schema.json",
   "locale": "de",
   "localizedText": {
-    "L_StartPage": "Übersicht",
+    "L_StartPage": "Live-Demo",
+    "L_XtsDiagnostics": "Mover-Diagnose",
     "L_Events": "Meldungen",
     "L_Localization": "Lokalisierung",
     "L_Theme": "Farbschema",

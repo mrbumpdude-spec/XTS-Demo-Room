@@ -28,3 +28,13 @@ Stop, Disable, or a group fault cancels the active IV cycle. A fresh Start uses 
 The overview expects **54 PLC values**. Before publishing, verify that XAE's active engineering-server map contains the six demo aliases (`DemoMode`, `DemoModeRequest`, `IVStep`, `IVBatchOccupied`, `IVDownstreamBusy`, and `IVCompletedBatches` under `XtsOverview`). Use the existing `remote` configuration. Mover 8 still reads ADS index 7 in all four mover families.
 
 Run `node --test tests/iv-bag-demo.test.js` for the offline PLC scan simulation and HMI checks.
+
+## Live Demo and XTS View
+
+Live Demo uses Beckhoff's XTS View with the target's SystemView layout and native mover ID labels. The PLC batch panel remains beside it. Mover Diagnostics contains the eight mover rows and PLC symbol errors. Both views use the same 54 PLC values and command feedback.
+
+The solution references `Beckhoff.TwinCAT.HMI.XTS.Controls` 4.4.5 and `Beckhoff.TwinCAT.HMI.XTS` 4.4.3. If restore does not find them, use **TcHmiProject1 → Manage NuGet Packages → Browse** and select **Beckhoff Offline Packages** (`C:\ProgramData\Beckhoff\NuGetPackages` on this engineering station), or **TwinCAT XTS Technology** on an installation that provides that source. Select the Controls version and review the companion server extension before accepting the changes. Reload the solution so the engineering server registers the package and extension. [Beckhoff installation instructions](https://infosys.beckhoff.com/content/1033/xts_software/10717648395.html)
+
+The control's `TargetName` is `DemoRoomXts`. Check the same name under **TcXtsHmiServerExtension → TARGET_SYSTEMS**. The workstation profile uses AMS Net ID `169.254.28.94.1.1`, and the IPC-hosted `remote` profile uses the IPC's local XTS runtime at `127.0.0.1.1.1`. These are XTS View targets. The PLC ADS profiles are configured separately. When publishing with **XTS HMI Panel**, include **TcXtsHmiServerExtension**. [Beckhoff extension configuration](https://infosys.beckhoff.com/content/1033/xts_software/10732193291.html)
+
+Confirm the track and eight mover IDs in Live View before publishing. The track's native station markers are disabled pending verification of the stations exposed by the running XTS model. The batch panel reads its staging positions and occupancy from the existing PLC interface.

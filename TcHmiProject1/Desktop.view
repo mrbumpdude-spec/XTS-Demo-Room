@@ -13,6 +13,13 @@
  "iconActive": "%tr%TR_Icon_StartPage_active%/tr%",
  "iconPressed": "%tr%TR_Icon_StartPage_pressed%/tr%"},
 {
+ "id": "XtsDiagnostics",
+ "name": "%l%L_XtsDiagnostics%/l%",
+ "content": "Pages/XtsDiagnostics.content",
+ "icon": "%tr%TR_Icon_Events_normal%/tr%",
+ "iconActive": "%tr%TR_Icon_Events_active%/tr%",
+ "iconPressed": "%tr%TR_Icon_Events_pressed%/tr%"},
+{
  "id": "Events",
  "name": "%l%L_Events%/l%",
  "content": "Pages/Events.content",
