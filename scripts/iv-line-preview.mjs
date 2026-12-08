@@ -11,8 +11,9 @@ export function batchStatus(sim) {
 }
 
 export function mountPreview(createView, createSim, filling) {
-    const host = document.getElementById("host");
-    const info = document.getElementById("info");
+    const host = document.getElementById("iv-preview-scene");
+    const info = document.getElementById("iv-preview-status");
+    if (!host || !info) return;
     const parent = window.parent;
     const parentOrigin = new URL(location.href).origin;
     let view;
@@ -81,7 +82,7 @@ export function mountPreview(createView, createSim, filling) {
         sim = createSim(moverCount);
         last = undefined;
         shownState = [];
-        view = createView();
+        view = createView(host);
         view.renderer.setAnimationLoop(null);
         view.setConnected(true, "Standalone simulation");
         view._userMovedCamera = true;

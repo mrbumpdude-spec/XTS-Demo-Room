@@ -69,7 +69,7 @@ test("preview time freezes while paused, restarts without catch-up, and resets o
     const reports = [];
     let loop, clock, views = 0, disposed = 0;
     const parent = { postMessage(message) { reports.push(message); } };
-    const elements = { host: { classList: { add() {} } }, info: {} };
+    const elements = { "iv-preview-scene": { classList: { add() {} } }, "iv-preview-status": {} };
     const window = { parent, addEventListener(name, callback) { listeners.set(name, callback); } };
     const source = fs.readFileSync(path.resolve(__dirname, "../scripts/iv-line-preview.mjs"), "utf8");
     const mount = vm.runInNewContext(source.replace(/^export /gm, "") + "\nmountPreview", {

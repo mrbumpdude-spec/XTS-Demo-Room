@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, "..");
 const reference = path.resolve(root, "../Reference/XTS_Flexible_IV_Bag_Filler-main/hmi-src/xts3d");
 const entry = path.join(reference, "tools/preview/preview.js");
 const dependencyDir = path.join(root, ".cache/iv-line-simulation");
-const output = path.join(root, "TcHmiProject1/Imports/IVLineSimulation/preview.bundle.js");
+const output = path.join(root, "TcHmiProject1/Imports/IVLineSimulation/preview.bundle.mjs");
 const lock = fs.readFileSync(path.join(reference, "package-lock.json"));
 const digest = crypto.createHash("sha256").update(lock).digest("hex");
 const marker = path.join(dependencyDir, "lock.sha256");
@@ -38,7 +38,8 @@ if (firstImport < 0 || parameters < firstImport || setup < parameters || end < s
 const adapter = JSON.stringify(path.join(__dirname, "iv-line-preview.mjs"));
 const contents = source.slice(firstImport, parameters) +
     "import { mountPreview } from " + adapter + ";\n" +
-    "mountPreview(() => { const MOVERS = 12;\n" + source.slice(setup, end) +
+    "mountPreview(host => { const MOVERS = 12;\n" +
+    source.slice(setup, end).replace("document.getElementById('host')", "host") +
     "return view; }, createFillLineSim, FILLING);\n";
 
 async function build() {
@@ -48,6 +49,8 @@ async function build() {
         loader: { ".stl": "binary" },
         nodePaths: [path.join(dependencyDir, "node_modules")],
         format: "iife",
+        // The reference uses this only to detect direct Node.js CLI execution.
+        define: { "import.meta.url": '""' },
         target: "es2022",
         minify: true,
         legalComments: "eof",

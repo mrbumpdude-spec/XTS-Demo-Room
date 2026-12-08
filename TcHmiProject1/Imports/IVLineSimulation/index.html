@@ -7,14 +7,14 @@
     <title>IV Line Simulation scene</title>
     <style>
         html, body { margin: 0; height: 100%; background: #1d2125; }
-        #host { position: absolute; inset: 0; }
-        #info { position: absolute; left: 16px; bottom: 12px; margin: 0; color: #e4e9ec; font: 16px Arial, sans-serif; }
-        #host:not(.unavailable):has(canvas) + #info { display: none; }
+        #iv-preview-scene { position: absolute; inset: 0; }
+        #iv-preview-status { position: absolute; left: 16px; bottom: 12px; margin: 0; color: #e4e9ec; font: 16px Arial, sans-serif; }
+        #iv-preview-scene:not(.unavailable):has(canvas) + #iv-preview-status { display: none; }
     </style>
 </head>
 <body>
-    <div id="host"></div>
-    <p id="info" role="status">Loading the local simulation scene.</p>
-    <script src="preview.bundle.js"></script>
+    <div id="iv-preview-scene"></div>
+    <p id="iv-preview-status" role="status">Loading the local simulation scene.</p>
+    <script src="preview.bundle.mjs"></script>
 </body>
 </html>
