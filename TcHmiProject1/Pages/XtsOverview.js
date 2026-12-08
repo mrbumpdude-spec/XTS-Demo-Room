@@ -12,6 +12,8 @@
     const commands = ["Enable", "Start", "Stop", "Disable"];
     const allowedStates = { Enable: [0], Start: [20, 50], Stop: [30], Disable: [10, 20, 30, 40, 50] };
     const feedbackStates = { Enable: [10, 20], Start: [30], Stop: [40, 50], Disable: [60, 0] };
+    const demoModes = { 0: "Classic Demo", 1: "IV Bag Demo" };
+    const ivSteps = { 0: "Collecting", 10: "Docking", 20: "Dispensing", 30: "Retracting nozzles", 40: "Fill complete", 50: "Releasing batch" };
     const point = (name, type) => [prefix + name, type];
     const points = [
         point("MachineState", "number"),
@@ -21,6 +23,12 @@
         point("SystemError", "boolean"),
         point("SystemErrorId", "number"),
         point("SystemErrorOrigin", "string"),
+        point("DemoMode", "number"),
+        point("DemoModeRequest", "number"),
+        point("IVStep", "number"),
+        point("IVBatchOccupied", "number"),
+        point("IVDownstreamBusy", "boolean"),
+        point("IVCompletedBatches", "number"),
         ...commands.map(name => point(name, "boolean")),
         ...stations.map((_, index) => point("Station" + index, "boolean")),
         ...movers.flatMap(id => [
@@ -55,7 +63,7 @@
 
     function canSend(current, name) {
         if (!commands.includes(name) || !allowedStates[name].includes(value(current, "MachineState")) ||
-            !fresh(current) || current.pending ||
+            !fresh(current) || (current.pending && !(name === "Stop" && current.pending.kind === "demo")) ||
             typeof value(current, "RestartRequiresDisable") !== "boolean" ||
             typeof value(current, "DisablePending") !== "boolean" ||
             !commands.every(command => value(current, command) === false)) return false;
@@ -64,6 +72,17 @@
         if (name === "Stop") return value(current, "GroupErrorStop") === false;
         return value(current, "GroupErrorStop") === false &&
             value(current, "RestartRequiresDisable") === false && value(current, "DisablePending") === false;
+    }
+
+    function canSelectMode(current, mode) {
+        return fresh(current) && !current.pending && [0, 50].includes(value(current, "MachineState")) &&
+            value(current, "DemoModeRequest") === -1 && [0, 1].includes(value(current, "DemoMode")) &&
+            value(current, "DemoMode") !== mode;
+    }
+
+    function canToggleDownstream(current) {
+        return fresh(current) && !current.pending && value(current, "DemoMode") === 1 &&
+            typeof value(current, "IVDownstreamBusy") === "boolean";
     }
 
     function render(current) {
@@ -121,11 +140,31 @@
         const batchKnown = batch.every(flag => flag !== undefined);
         const filled = batch.filter(Boolean).length;
         field(current, "batch", batchKnown ? filled + " of 3 occupied" : "Occupancy unavailable");
+        const mode = value(current, "DemoMode");
+        field(current, "demo-mode", demoModes[mode] || "Mode unavailable");
+        const ivStep = value(current, "IVStep");
+        const ivOccupied = value(current, "IVBatchOccupied");
+        const downstreamBusy = value(current, "IVDownstreamBusy");
+        const ivCount = value(current, "IVCompletedBatches");
+        current.root.querySelector('[data-field="iv-process"]').hidden = mode !== 1;
+        field(current, "iv-process", (ivSteps[ivStep] || "Step unavailable") + " · " +
+            (ivOccupied === undefined ? "Assignments unavailable" : ivOccupied + " of 3 assigned movers confirmed") +
+            " · Completed batches: " + (ivCount ?? "—") + " · Downstream: " +
+            (downstreamBusy === undefined ? "unavailable" : downstreamBusy ? "simulated busy" : "ready"));
         let waiting = "Waiting for PLC station data.";
         if (connected && machineState !== undefined && machineState !== 30) {
             waiting = "Station routing is inactive while the sequence is " +
                 (states[machineState] || "in state " + machineState).toLowerCase() + ".";
-        } else if (batchKnown && occupancy.slice(0, 2).every(flag => flag !== undefined)) {
+        } else if (mode === 1 && machineState === 30) {
+            if (ivStep === 0) {
+                waiting = ivOccupied === 2 ? "Waiting for third mover" : "Waiting for assigned movers to reach the batch positions.";
+            } else if (ivStep === 40) {
+                waiting = downstreamBusy === undefined ? "Fill complete · downstream status unavailable" :
+                    downstreamBusy ? "Fill complete · waiting for downstream" : "Fill complete · downstream ready";
+            } else {
+                waiting = ivSteps[ivStep] || "IV process status unavailable";
+            }
+        } else if (mode === 0 && batchKnown && occupancy.slice(0, 2).every(flag => flag !== undefined)) {
             const activity = [];
             if (occupancy[0]) activity.push("Queue dwell");
             if (occupancy[1]) activity.push("Distribution dwell");
@@ -159,6 +198,11 @@
         for (const name of commands) {
             TcHmi.Controls.get("XtsCommand" + name)?.setIsEnabled(canSend(current, name));
         }
+        TcHmi.Controls.get("XtsDemoClassic")?.setIsEnabled(canSelectMode(current, 0));
+        TcHmi.Controls.get("XtsDemoIV")?.setIsEnabled(canSelectMode(current, 1));
+        const hold = TcHmi.Controls.get("XtsDemoHold");
+        hold?.setText(downstreamBusy ? "Clear downstream busy" : "Simulate downstream busy");
+        hold?.setIsEnabled(canToggleDownstream(current));
     }
 
     function poll(current) {
@@ -195,12 +239,12 @@
             current.readIssues = readIssues;
             current.lastRead = values.size ? sentAt : -Infinity;
             const requestState = current.pending;
-            if (requestState?.acknowledged && sentAt >= requestState.acknowledged &&
-                feedbackStates[requestState.name].includes(value(current, "MachineState"))) {
+            const confirmation = requestState?.acknowledged !== undefined && sentAt >= requestState.acknowledged ?
+                requestState.confirm(current) : undefined;
+            if (confirmation) {
                 clearTimeout(requestState.timer);
                 current.pending = null;
-                field(current, "command-note", requestState.name + " confirmed. PLC reports " +
-                    states[value(current, "MachineState")].toLowerCase() + ".");
+                field(current, "command-note", confirmation);
             }
             render(current);
         });
@@ -235,8 +279,35 @@
             field(current, "command-note", name + " is unavailable in the current machine state or data connection.");
             return;
         }
-        const symbol = prefix + name;
-        const pending = { name };
+        submit(current, "machine", name, name, true, sample => {
+            const state = value(sample, "MachineState");
+            if (feedbackStates[name].includes(state)) {
+                return name + " confirmed. PLC reports " + states[state].toLowerCase() + ".";
+            }
+        });
+    }
+
+    function selectMode(mode) {
+        const current = session;
+        if (!current || !canSelectMode(current, mode)) return;
+        submit(current, "demo", demoModes[mode], "DemoModeRequest", mode, sample =>
+            value(sample, "DemoMode") === mode && value(sample, "DemoModeRequest") === -1 ?
+                demoModes[mode] + " selected." : undefined);
+    }
+
+    function toggleDownstream() {
+        const current = session;
+        if (!current || !canToggleDownstream(current)) return;
+        const busy = !value(current, "IVDownstreamBusy");
+        submit(current, "demo", "Downstream simulation", "IVDownstreamBusy", busy, sample =>
+            value(sample, "IVDownstreamBusy") === busy ?
+                (busy ? "Downstream busy simulation on." : "Downstream busy simulation off.") : undefined);
+    }
+
+    function submit(current, kind, name, symbolName, writeValue, confirm) {
+        const symbol = prefix + symbolName;
+        clearTimeout(current.pending?.timer);
+        const pending = { kind, confirm };
         current.pending = pending;
         field(current, "command-note", "Sending " + name + " request.");
         render(current);
@@ -250,7 +321,7 @@
         }
 
         pending.timer = setTimeout(() => finish(name + " outcome unconfirmed. Check machine state."), 7000);
-        const request = TcHmi.Server.writeSymbolEx(symbol, true,
+        const request = TcHmi.Server.writeSymbolEx(symbol, writeValue,
             { parallel: true, timeout: 1500 }, result => {
                 if (session !== current || current.pending !== pending) return;
                 const response = result.response;
@@ -266,7 +337,8 @@
                     return;
                 }
                 pending.acknowledged = performance.now();
-                field(current, "command-note", name + " written. Waiting for machine-state feedback.");
+                field(current, "command-note", name + " written. Waiting for " +
+                    (kind === "machine" ? "machine-state" : "PLC") + " feedback.");
             });
         if (request === null) finish(name + " request could not be sent.");
     }
@@ -276,4 +348,7 @@
     for (const name of commands) {
         TcHmi.EventProvider.register("XtsCommand" + name + ".onPressed", () => send(name));
     }
+    TcHmi.EventProvider.register("XtsDemoClassic.onPressed", () => selectMode(0));
+    TcHmi.EventProvider.register("XtsDemoIV.onPressed", () => selectMode(1));
+    TcHmi.EventProvider.register("XtsDemoHold.onPressed", toggleDownstream);
 })();

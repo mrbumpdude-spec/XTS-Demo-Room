@@ -1,5 +1,5 @@
 <div id="StartPage" data-tchmi-type="TcHmi.Controls.System.TcHmiContent" data-tchmi-top="0" data-tchmi-left="0" data-tchmi-width="100" data-tchmi-height="100" data-tchmi-width-unit="%" data-tchmi-height-unit="%">
-    <div id="XtsOverviewBody" data-tchmi-type="TcHmi.Controls.System.TcHmiHtmlHost" data-tchmi-top="0" data-tchmi-left="0" data-tchmi-right="0" data-tchmi-bottom="108">
+    <div id="XtsOverviewBody" data-tchmi-type="TcHmi.Controls.System.TcHmiHtmlHost" data-tchmi-top="0" data-tchmi-left="0" data-tchmi-right="0" data-tchmi-bottom="154">
     <main class="xts-overview">
         <h1>XTS Demo Room</h1>
         <section class="xts-panel" aria-label="Machine status">
@@ -15,7 +15,7 @@
             </details>
         </section>
         <section class="xts-panel">
-            <h2>Station sequence</h2>
+            <h2>Station sequence · <span data-field="demo-mode">Mode unavailable</span></h2>
             <div class="xts-stations">
                 <div class="xts-station"><strong>Station 0 · Queue</strong><small>4 mm</small><div data-station="0">Unavailable</div></div>
                 <div class="xts-station"><strong>Station 1 · Distribution</strong><small>563 mm</small><div data-station="1">Unavailable</div></div>
@@ -29,6 +29,7 @@
                 </div>
             </div>
             <p class="xts-detail" data-field="sequence">Waiting for PLC station data.</p>
+            <p class="xts-detail" data-field="iv-process" hidden="hidden"></p>
         </section>
         <section class="xts-panel">
             <h2>Movers</h2>
@@ -48,7 +49,7 @@
         </section>
     </main>
     </div>
-    <div id="XtsOverviewFooter" data-tchmi-type="TcHmi.Controls.System.TcHmiHtmlHost" data-tchmi-left="0" data-tchmi-right="0" data-tchmi-bottom="0" data-tchmi-height="108">
+    <div id="XtsOverviewFooter" data-tchmi-type="TcHmi.Controls.System.TcHmiHtmlHost" data-tchmi-left="0" data-tchmi-right="0" data-tchmi-bottom="0" data-tchmi-height="154">
         <section class="xts-command-detail" aria-label="Operator controls">
             <p data-field="commands">Enable, Start, Stop and Disable feedback unavailable.</p>
             <p data-field="command-mode">Commands unavailable while PLC data is unavailable.</p><p data-field="command-note" role="status"></p>
@@ -62,4 +63,7 @@
     </div>
     <div id="XtsCommandDisable" data-tchmi-zindex="1" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-text="Disable" data-tchmi-is-enabled="false" data-tchmi-bottom="8" data-tchmi-left="270" data-tchmi-width="78" data-tchmi-height="36">
     </div>
+    <div id="XtsDemoClassic" data-tchmi-zindex="1" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-text="Classic Demo" data-tchmi-is-enabled="false" data-tchmi-bottom="50" data-tchmi-left="12" data-tchmi-width="102" data-tchmi-height="36"></div>
+    <div id="XtsDemoIV" data-tchmi-zindex="1" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-text="IV Bag Demo" data-tchmi-is-enabled="false" data-tchmi-bottom="50" data-tchmi-left="122" data-tchmi-width="102" data-tchmi-height="36"></div>
+    <div id="XtsDemoHold" data-tchmi-zindex="1" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-text="Simulate downstream busy" data-tchmi-is-enabled="false" data-tchmi-bottom="50" data-tchmi-left="232" data-tchmi-width="196" data-tchmi-height="36"></div>
 </div>

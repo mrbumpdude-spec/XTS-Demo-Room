@@ -6121,6 +6121,78 @@
                 "type": "number"
             },
             "USEMAPPING": true
+        },
+        "XtsOverview.DemoMode": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": false,
+            "HIDDEN": false,
+            "MAPPING": "PLC1::MAIN::DemoMode",
+            "OPTIONS": {},
+            "SCHEMA": {
+                "type": "integer"
+            },
+            "USEMAPPING": true
+        },
+        "XtsOverview.DemoModeRequest": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": false,
+            "HIDDEN": false,
+            "MAPPING": "PLC1::MAIN::DemoModeRequest",
+            "OPTIONS": {},
+            "SCHEMA": {
+                "type": "integer"
+            },
+            "USEMAPPING": true
+        },
+        "XtsOverview.IVStep": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": false,
+            "HIDDEN": false,
+            "MAPPING": "PLC1::MAIN::IVStep",
+            "OPTIONS": {},
+            "SCHEMA": {
+                "type": "integer"
+            },
+            "USEMAPPING": true
+        },
+        "XtsOverview.IVBatchOccupied": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": false,
+            "HIDDEN": false,
+            "MAPPING": "PLC1::MAIN::IVBatchOccupied",
+            "OPTIONS": {},
+            "SCHEMA": {
+                "type": "integer"
+            },
+            "USEMAPPING": true
+        },
+        "XtsOverview.IVDownstreamBusy": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": false,
+            "HIDDEN": false,
+            "MAPPING": "PLC1::MAIN::IVDownstreamBusy",
+            "OPTIONS": {},
+            "SCHEMA": {
+                "type": "boolean"
+            },
+            "USEMAPPING": true
+        },
+        "XtsOverview.IVCompletedBatches": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": false,
+            "HIDDEN": false,
+            "MAPPING": "PLC1::MAIN::IVCompletedBatches",
+            "OPTIONS": {},
+            "SCHEMA": {
+                "type": "integer"
+            },
+            "USEMAPPING": true
         }
     },
     "SYMBOL_COMPLEXITY_LIMIT": 100,

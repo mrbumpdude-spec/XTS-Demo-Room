@@ -18,3 +18,13 @@ If the panel shows 16 of 48 PLC values and the mover aliases report `SYMBOL_NOT_
 4. Publish with the `remote` configuration and verify that the panel reports **PLC data live**. This mapping repair does not require a PLC download.
 
 Treat full server exports and merged import files as local configuration because they may contain private server settings.
+
+## IV Bag Demo
+
+Classic Demo is the PLC startup mode. Select **IV Bag Demo** while the machine is Disabled or Stopped. Enable and Start still follow the existing machine state. The IV mode tracks the movers dispatched to stations 4, 3, and 2, then simulates docking for 500 ms, dispensing for 1,500 ms, and nozzle retraction for 500 ms. Clearing downstream busy releases a completed batch only while Running. The completed count increments on release and stays available across Stop and Disable for the current PLC session.
+
+Stop, Disable, or a group fault cancels the active IV cycle. A fresh Start uses the normal return-to-queue sequence and collects a new batch. The downstream simulation setting is maintained independently of cycle progress. It can be cleared while stopped without releasing anything.
+
+The overview expects **54 PLC values**. Before publishing, verify that XAE's active engineering-server map contains the six demo aliases (`DemoMode`, `DemoModeRequest`, `IVStep`, `IVBatchOccupied`, `IVDownstreamBusy`, and `IVCompletedBatches` under `XtsOverview`). Use the existing `remote` configuration. Mover 8 still reads ADS index 7 in all four mover families.
+
+Run `node --test tests/iv-bag-demo.test.js` for the offline PLC scan simulation and HMI checks.

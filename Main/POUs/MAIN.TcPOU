@@ -44,6 +44,34 @@ VAR
 	DisablePending : BOOL;
 	RestartRequiresDisable : BOOL;
 	DisableComplete : BOOL;
+
+    DemoMode : INT := 0;
+    DemoModeRequest : INT := -1;
+    RequestedDemoMode : INT;
+    IVStep : INT;
+    IVBatchOccupied : USINT;
+    IVDownstreamBusy : BOOL;
+    IVCompletedBatches : UDINT;
+    IVAssigned : ARRAY[2..4] OF POINTER TO Mover;
+    IVStationMover : REFERENCE TO Mover;
+    IVSlot : USINT;
+    IVStepTimer : TON;
+    BatchRelease : BOOL;
+
+END_VAR
+VAR CONSTANT
+    MODE_CLASSIC : INT := 0;
+    MODE_IV : INT := 1;
+    NO_MODE_REQUEST : INT := -1;
+    IV_COLLECT : INT := 0;
+    IV_DOCK : INT := 10;
+    IV_DISPENSE : INT := 20;
+    IV_RETRACT : INT := 30;
+    IV_WAIT_DOWNSTREAM : INT := 40;
+    IV_DEPARTING : INT := 50;
+    IV_DOCK_TIME : TIME := T#500MS;
+    IV_DISPENSE_TIME : TIME := T#1500MS;
+    IV_RETRACT_TIME : TIME := T#500MS;
 	
 END_VAR]]></Declaration>
     <Implementation>
@@ -53,6 +81,16 @@ MainCommands.Enable := FALSE;
 MainCommands.Start := FALSE;
 MainCommands.Stop := FALSE;
 MainCommands.Disable := FALSE;
+
+// Consume every mode request. A request received while active must not take effect later.
+RequestedDemoMode := DemoModeRequest;
+IF RequestedDemoMode <> NO_MODE_REQUEST THEN
+    DemoModeRequest := NO_MODE_REQUEST;
+    IF (MainState = MainStateMachine_enum.MS_DISABLED OR MainState = MainStateMachine_enum.MS_STOPPED)
+        AND (RequestedDemoMode = MODE_CLASSIC OR RequestedDemoMode = MODE_IV) THEN
+        DemoMode := RequestedDemoMode;
+    END_IF
+END_IF
 
 CASE MainState OF
     MainStateMachine_enum.MS_DISABLED:
@@ -136,6 +174,18 @@ CASE MainState OF
     MainStateMachine_enum.MS_ERROR:
     MainStateMachine_enum.MS_DEBUG:
 END_CASE
+
+IF MainState <> MainStateMachine_enum.MS_RUN THEN
+    // Cancel the batch and every timed step on Stop, Disable, or a group fault.
+    // Fresh Start sends the movers back to Station 0 before collecting a new batch.
+    IVStepTimer(IN := FALSE);
+    BatchRelease := FALSE;
+    IVStep := IV_COLLECT;
+    IVBatchOccupied := 0;
+    FOR IVSlot := 2 TO 4 DO
+        IVAssigned[IVSlot] := 0;
+    END_FOR
+END_IF
 
 System.Cyclic();]]></ST>
     </Implementation>
@@ -231,9 +281,15 @@ System.Cyclic();]]></ST>
         END_IF
 		
         // Station 1 Logic		
-        IF Station[1].MoverInPosition THEN
+        IF Station[1].MoverInPosition AND
+            (DemoMode = MODE_CLASSIC OR (IVStep = IV_COLLECT AND IVAssigned[nextStation] = 0)) THEN
             StationTimer[1](IN := TRUE, PT := T#250MS);
             IF StationTimer[1].Q THEN
+                IF DemoMode = MODE_IV THEN
+                    IVStationMover REF= Station[1].CurrentMover;
+                    IVAssigned[nextStation] := ADR(IVStationMover);
+                    StationTimer[1](IN := FALSE);
+                END_IF
                 Station[1].CurrentMover.SetVelocity(mediumVelocity);
                 Station[1].CurrentMover.MoveToStation(Station[nextStation]);
                 nextStation := nextStation - 1;
@@ -245,16 +301,23 @@ System.Cyclic();]]></ST>
             StationTimer[1](IN := FALSE);
         END_IF
 		
-		// Group of Stations 2, 3, and 4 Logic
-        IF Station[2].MoverInPosition AND Station[3].MoverInPosition AND Station[4].MoverInPosition THEN
-            StationTimer[2](IN := TRUE, PT := T#750MS);
-            IF StationTimer[2].Q THEN
-				StationTimer[2](IN := FALSE);
-
-                Station[2].CurrentMover.MoveVelocity(500);
-                Station[3].CurrentMover.MoveVelocity(500);
-                Station[4].CurrentMover.MoveVelocity(500);
+        // Both modes release through the same three existing mover commands.
+        BatchRelease := FALSE;
+        IF DemoMode = MODE_IV THEN
+            IVBatchLogic();
+        ELSE
+            StationTimer[2](
+                IN := Station[2].MoverInPosition AND Station[3].MoverInPosition AND Station[4].MoverInPosition,
+                PT := T#750MS);
+            BatchRelease := StationTimer[2].Q;
+            IF BatchRelease THEN
+                StationTimer[2](IN := FALSE);
             END_IF
+        END_IF
+        IF BatchRelease THEN
+            Station[2].CurrentMover.MoveVelocity(500);
+            Station[3].CurrentMover.MoveVelocity(500);
+            Station[4].CurrentMover.MoveVelocity(500);
         END_IF
 		
         // Position Trigger 0 Logic
@@ -277,6 +340,68 @@ System.Cyclic();]]></ST>
             PositionTrigger[2].CurrentMover.MoveToStation(Station[0]);
             PositionTrigger[2].MuteCurrent();
         END_IF]]></ST>
+      </Implementation>
+    </Action>
+    <Action Name="IVBatchLogic" Id="{47f495ca-2521-42a6-8c53-7e85018e9885}">
+      <Implementation>
+        <ST><![CDATA[// Based on the reference's assign, confirm, fill, and downstream handover sequence.
+// StationLogic calls this only while Running after Stop, Disable, and group-fault checks.
+IVBatchOccupied := 0;
+FOR IVSlot := 2 TO 4 DO
+    IF IVAssigned[IVSlot] <> 0 AND Station[IVSlot].MoverInPosition THEN
+        IVStationMover REF= Station[IVSlot].CurrentMover;
+        IF ADR(IVStationMover) = IVAssigned[IVSlot] AND IVStationMover.Ready AND NOT IVStationMover.Error THEN
+            IVBatchOccupied := IVBatchOccupied + 1;
+        END_IF
+    END_IF
+END_FOR
+
+IF IVStep = IV_DEPARTING THEN
+    // Do not re-arm while a released mover is still in a staging position.
+    IF NOT (Station[2].MoverInPosition OR Station[3].MoverInPosition OR Station[4].MoverInPosition) THEN
+        FOR IVSlot := 2 TO 4 DO
+            IVAssigned[IVSlot] := 0;
+        END_FOR
+        IVStep := IV_COLLECT;
+    END_IF
+ELSIF IVBatchOccupied <> 3 THEN
+    // Losing confirmation invalidates process progress. Reconfirm all assigned movers and dock again.
+    IVStepTimer(IN := FALSE);
+    IVStep := IV_COLLECT;
+ELSE
+    CASE IVStep OF
+        IV_COLLECT:
+            IVStep := IV_DOCK;
+
+        IV_DOCK:
+            IVStepTimer(IN := TRUE, PT := IV_DOCK_TIME);
+            IF IVStepTimer.Q THEN
+                IVStepTimer(IN := FALSE);
+                IVStep := IV_DISPENSE;
+            END_IF
+
+        IV_DISPENSE:
+            IVStepTimer(IN := TRUE, PT := IV_DISPENSE_TIME);
+            IF IVStepTimer.Q THEN
+                IVStepTimer(IN := FALSE);
+                IVStep := IV_RETRACT;
+            END_IF
+
+        IV_RETRACT:
+            IVStepTimer(IN := TRUE, PT := IV_RETRACT_TIME);
+            IF IVStepTimer.Q THEN
+                IVStepTimer(IN := FALSE);
+                IVStep := IV_WAIT_DOWNSTREAM;
+            END_IF
+
+        IV_WAIT_DOWNSTREAM:
+            IF NOT IVDownstreamBusy THEN
+                IVStep := IV_DEPARTING;
+                IVCompletedBatches := IVCompletedBatches + 1;
+                BatchRelease := TRUE;
+            END_IF
+    END_CASE
+END_IF]]></ST>
       </Implementation>
     </Action>
   </POU>
