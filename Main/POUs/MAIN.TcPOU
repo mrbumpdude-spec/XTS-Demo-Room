@@ -474,14 +474,24 @@ END_IF]]></ST>
 VAR_INPUT
     slot : UINT;
 END_VAR
-VAR
+]]></Declaration>
+      <Implementation><ST><![CDATA[ProductionArrived := ProductionMoverAtSlot(ProdOwner[slot], slot);]]></ST></Implementation>
+    </Method>
+    <Method Name="ProductionMoverAtSlot" Id="{f619a260-b1c5-4204-aa46-01479313238f}">
+      <Declaration><![CDATA[METHOD PRIVATE ProductionMoverAtSlot : BOOL
+VAR_INPUT
     moverId : UINT;
-    arrived : REFERENCE TO Mover;
+    slot : UINT;
+END_VAR
+VAR
+    distance : LREAL;
 END_VAR]]></Declaration>
-      <Implementation><ST><![CDATA[moverId := ProdOwner[slot];
-IF moverId <> 0 AND_THEN Station[slot].MoverInPosition THEN
-    arrived REF= Station[slot].CurrentMover;
-    ProductionArrived := ADR(arrived) = ADR(Mover[moverId]) AND Mover[moverId].Ready AND NOT Mover[moverId].Error
+      <Implementation><ST><![CDATA[// Production owns its reservations. Confirm the assigned axis directly.
+IF (moverId >= 1 AND moverId <= GVL.NUM_MOVERS) AND_THEN Mover[moverId].CurrentTrack <> 0 THEN
+    distance := ABS(Mover[moverId].TrackInfo.TrackPosition - Station[slot].Position);
+    ProductionMoverAtSlot := Mover[moverId].CurrentTrack^.Id = Station[slot].TrackId
+        AND distance <= GVL.TRACK_LENGTH AND MIN(distance, GVL.TRACK_LENGTH - distance) < 1.0
+        AND Mover[moverId].Ready AND NOT Mover[moverId].Busy AND NOT Mover[moverId].Error
         AND ABS(Mover[moverId].AxisReference.NcToPlc.ActVelo) < 1.0;
 END_IF]]></ST></Implementation>
     </Method>
@@ -489,7 +499,6 @@ END_IF]]></ST></Implementation>
       <Declaration><![CDATA[METHOD PRIVATE ProductionScan
 VAR
     moverId, slot, destination, stage, firstSlot : UINT;
-    arrived : REFERENCE TO Mover;
     duration : TIME;
 END_VAR]]></Declaration>
       <Implementation><ST><![CDATA[// Slots are downstream-first within each FIFO. Only this action assigns production moves.
@@ -582,10 +591,9 @@ IF PurgeToLoad THEN
     END_FOR
 END_IF
 IF ProdOwner[5] = 0 THEN
-    IF PurgeToLoad AND Station[5].MoverInPosition THEN
-        arrived REF= Station[5].CurrentMover;
+    IF PurgeToLoad THEN
         FOR moverId := 1 TO GVL.NUM_MOVERS DO
-            IF ADR(arrived) = ADR(Mover[moverId]) AND NOT ProdAdmitted[moverId] THEN
+            IF NOT ProdAdmitted[moverId] AND ProductionMoverAtSlot(moverId, 5) THEN
                 ProdOwner[5] := moverId;
                 ProdAdmitted[moverId] := TRUE;
                 EXIT;

@@ -58,11 +58,12 @@ function simulate() {
     const cycle = execute(main.match(/<Implementation>\s*<ST><!\[CDATA\[([\s\S]*?)\]\]><\/ST>/)[1]);
     const stationLogic = execute(action("StationLogic"));
     const batchLogic = execute(action("IVBatchLogic"));
+    const confirmPosition = execute(main.match(/<Method Name="ProductionMoverAtSlot"[\s\S]*?<ST><!\[CDATA\[([\s\S]*?)\]\]><\/ST>/)[1].replace("CurrentTrack^.Id", "CurrentTrack.Id"));
     const productionScan = execute(main.match(/<Method Name="ProductionScan"[\s\S]*?<ST><!\[CDATA\[([\s\S]*?)\]\]><\/ST>/)[1]);
     let pendingMoves = [];
     let recoveryQueue = [];
     const s = {
-        MainStateMachine_enum: machineStates, GVL: { NUM_MOVERS: 8 },
+        MainStateMachine_enum: machineStates, GVL: { NUM_MOVERS: 8, TRACK_LENGTH: 3000 },
         MainCommands: {}, Requests: {}, MainState: 0, DisablePending: false, RestartRequiresDisable: false,
         DisableComplete: false, DemoModeRequest: -1, RequestedDemoMode: -1, DemoMode: 0, IVStep: 0,
         IVBatchOccupied: 0, IVCompletedBatches: 0, IVDownstreamBusy: false, IVAssigned: [0, 0, 0, 0, 0],
@@ -76,14 +77,17 @@ function simulate() {
         IVStationMover: null, BatchRelease: false, IVSlot: 0, nextStation: 4, i: 0,
         mediumVelocity: 800, lowVelocity: 200, highVelocity: 1200, clock: 0,
         Track: [{}], PositionTrigger: [{}, {}, {}], dispatched: [], released: [], queueReturns: 0,
-        Station: Array.from({ length: 19 }, (_, id) => ({ id, MoverInPosition: false })),
+        Station: Array.from({ length: 19 }, (_, id) => ({ id, Position: id === 5 ? 160 : id * 120, TrackId: 1, MoverInPosition: false })),
         Mover: Array.from({ length: 9 }, (_, id) => ({
             id, Ready: true, Busy: false, InGroup: false, Error: false,
+            TrackInfo: { TrackPosition: 2900 }, CurrentTrack: { Id: 1 },
+            AxisReference: { NcToPlc: { ActVelo: 0 } },
             SetVelocity() {},
             MoveToStation(station) {
                 if (station.id >= 2) s.dispatched.push(station.id);
                 if (s.DemoMode === 2) {
                     for (const origin of s.Station) if (origin.CurrentMover?.id === id) origin.MoverInPosition = false;
+                    s.Mover[id].Busy = true;
                     assert(!pendingMoves.some(item => item.slot === station.id));
                     pendingMoves.push({ slot: station.id, id, at: s.clock + (station.id >= 12 && station.id <= 14 ? 240 : 100) });
                 }
@@ -113,21 +117,31 @@ function simulate() {
     s.ProdDropTimer = timer();
     const group = {
         IsAllTrackReady: true, IsAllMoversReady: true, IsAllMoversHalted: true, IsAllMoversDisabled: true,
-        EnableAll() {}, ActivateAllTrack() {}, HaltAll() { pendingMoves = []; recoveryQueue = []; }, ApplyAllParameterSet() {}, DisableAll() {},
+        EnableAll() {}, ActivateAllTrack() {}, HaltAll() { pendingMoves = []; recoveryQueue = []; }, ApplyAllParameterSet() {}, DisableAll() { for (const mover of s.Mover) mover.Busy = false; },
         SetAllVelocity() { return this; },
         MoveAllToStation(station) { if (s.DemoMode === 2) {
                 assert.equal(station.id, 5);
                 pendingMoves = [];
                 recoveryQueue = [8, 1, 6, 2, 7, 4, 5, 3];
                 for (const position of s.Station) position.MoverInPosition = false;
+                for (const mover of s.Mover) {
+                    mover.TrackInfo.TrackPosition = 2900;
+                    mover.Busy = true;
+                }
             } else {
                 assert.equal(station.id, 0); s.queueReturns++;
             } }
     };
     s.System = { CompleteMoverList: group, GroupError: false, AllMotorModulesReady: true, GroupEnabled: true,
         ResetStatistics() {}, Cyclic() {} };
-    s.ProductionArrived = slot => s.Station[slot].MoverInPosition &&
-        s.Station[slot].CurrentMover?.id === s.ProdOwner[slot];
+    s.ProductionMoverAtSlot = (moverId, slot) => {
+        const scope = Object.assign(Object.create(s), {
+            moverId, slot, distance: 0, ProductionMoverAtSlot: false, ABS: Math.abs, MIN: Math.min
+        });
+        confirmPosition(scope);
+        return scope.ProductionMoverAtSlot;
+    };
+    s.ProductionArrived = slot => s.ProductionMoverAtSlot(s.ProdOwner[slot], slot);
     s.ProductionScan = () => productionScan(s);
     s.StationLogic = () => stationLogic(s);
     s.IVBatchLogic = () => batchLogic(s);
@@ -149,6 +163,10 @@ function simulate() {
     };
     s.place = (station, mover, occupied = true) => {
         Object.assign(s.Station[station], { MoverInPosition: occupied, CurrentMover: s.Mover[mover] });
+        if (occupied) {
+            s.Mover[mover].TrackInfo.TrackPosition = s.Station[station].Position;
+            s.Mover[mover].Busy = false;
+        }
     };
     s.collect = (count = 3) => {
         for (let index = 0; index < count; index++) {
@@ -538,4 +556,25 @@ test("Production group fault during dispense blocks restart until Disable and En
     s.start();
     for (let i = 0; i < 1400 && !s.ProdBatches; i++) s.scan(10);
     assert.equal(s.ProdBags, 3);
+});
+
+test("Production load confirms its assigned mover even when Station.MoverInPosition is false", () => {
+    const s = simulate();
+    s.MainState = machineStates.MS_STOPPED;
+    s.DemoModeRequest = 2;
+    s.scan();
+    s.start();
+    s.scan();
+    const id = s.ProdOwner[5];
+    assert(id > 0);
+    s.Station[5].MoverInPosition = false;
+    s.Mover[id].TrackInfo.TrackPosition = 160;
+    s.Mover[id].AxisReference.NcToPlc.ActVelo = 1.1;
+    assert.equal(s.ProductionArrived(5), false);
+    s.Mover[id].AxisReference.NcToPlc.ActVelo = 0.2;
+    assert.equal(s.ProductionArrived(5), true);
+    s.ProductionScan();
+    s.clock += 250;
+    s.ProductionScan();
+    assert.equal(s.ProdProduct[id], 1);
 });
