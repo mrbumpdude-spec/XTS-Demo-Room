@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { channel, mountLiveProduction, stationPose, track, staleAfter } from "../scripts/iv-production-view.mjs";
+import { channel, interpolatePosition, mountLiveProduction, stationPose, track, staleAfter } from "../scripts/iv-production-view.mjs";
 
 test("production coordinates align with the reference scene's clockwise straights", () => {
     const scenePosition = plc => ((track.positionOffset - plc) + 3000) % 3000;
@@ -20,6 +20,12 @@ test("nozzle poses follow PLC timing and clamp at phase boundaries", () => {
     assert.equal(stationPose(50, 0, 0).dispensing, false);
 });
 
+test("position interpolation takes the short route across zero without extrapolating", () => {
+    assert.equal(interpolatePosition(2999, 1, 0.5), 0);
+    assert.equal(interpolatePosition(1, 2999, 0.5), 0);
+    assert.equal(interpolatePosition(2999, 1, 2), 1);
+});
+
 test("sandbox consumes assigned feedback, freezes stale data, and disposes on each navigation", t => {
     const backup = { window: globalThis.window, document: globalThis.document, location: globalThis.location };
     t.after(() => Object.assign(globalThis, backup));
@@ -37,13 +43,17 @@ test("sandbox consumes assigned feedback, freezes stale data, and disposes on ea
             removeEventListener: name => events.delete(name)
         };
         let loop, disposed = 0;
-        const mover = () => ({ group: {}, shown: 0, target: 0, partState: 0, bags: {
-            empty: { traverse() {} }, full: { traverse() {} }
-        } });
+        const mover = () => {
+            const empty = { traverse() {}, lift: 0 };
+            empty.position = { set(_x, lift) { empty.lift = lift; } };
+            return { group: {}, shown: 0, target: 0, partState: 0, bags: { empty, full: { traverse() {} } } };
+        };
         const calls = [];
         const view = {
             movers: Array.from({ length: 8 }, mover),
-            renderer: { setPixelRatio() {}, setAnimationLoop(fn) { loop = fn; } },
+            renderer: { shadowMap: { enabled: true }, setPixelRatio(ratio) { this.pixelRatio = ratio; }, setAnimationLoop(fn) { loop = fn; } },
+            dischargeSlots: [490],
+            _updatePendingRelease(mover) { calls.push(["drop", mover.pendingRelease.slot]); mover.pendingRelease = null; },
             camera: { position: { set() {} } },
             controls: { target: { set() {} }, update() {} },
             setConnected() {}, _animate() {},
@@ -53,6 +63,8 @@ test("sandbox consumes assigned feedback, freezes stale data, and disposes on ea
             dispose() { disposed++; loop = null; }
         };
         mountLiveProduction(() => view, 80);
+        assert.equal(view.renderer.shadowMap.enabled, false);
+        assert.equal(view.renderer.pixelRatio, 0.8);
         const stages = [{ phase: 30, owners: [1, 2, 3], elapsed: 500, duration: 1000 },
             { phase: 30, owners: [4, 5, 6], elapsed: 750, duration: 1500 }];
         const sample = { positions: [2999, 400, 530, 1700, 1800, 1900, 2100, 2800],
@@ -68,9 +80,13 @@ test("sandbox consumes assigned feedback, freezes stale data, and disposes on ea
         assert.equal(view.movers[2].bags.full.visible, false);
         assert.equal(view.movers[3].bags.full.visible, true);
         sample.positions[0] = 1;
+        sample.products[0] = 1;
         sample.products[7] = 0;
         message({ sample });
-        assert.equal(view.movers[0].target, 1);
+        assert.equal(view.movers[0].bags.empty.lift, 55);
+        assert.deepEqual(calls.filter(call => call[0] === "drop"), [["drop", 490]]);
+        loop(performance.now() + 82);
+        assert(view.movers[0].target < 0.2 || view.movers[0].target > 2999.8);
         assert.equal(view.movers[0].shown, 2999); // reference renderer handles shortest modulo interpolation
         assert.deepEqual(calls.filter(call => call[0] === 7), [[7, 2], [7, 0]]);
         loop(performance.now() + staleAfter + 10);

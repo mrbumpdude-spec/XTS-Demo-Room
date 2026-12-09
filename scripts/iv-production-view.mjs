@@ -1,6 +1,6 @@
 export const track = Object.freeze({
     trackLength: 3000, curveLength: 500, moverCount: 8, moverLength: 70,
-    direction: -1, positionOffset: 2500, fencing: false, housingVisible: false,
+    direction: -1, positionOffset: 2500, smoothing: 75, fencing: false, housingVisible: false,
     fillers: [
         { name: "Nitrogen", kind: "n2", positions: [890, 770, 650] },
         { name: "Liquid", kind: "liquid", positions: [1890, 1770, 1650] }
@@ -12,6 +12,13 @@ export const track = Object.freeze({
 export const channel = "xts-live-production";
 export const staleAfter = 1900;
 const clamp = x => Math.max(0, Math.min(1, x));
+const wrap = position => ((position % track.trackLength) + track.trackLength) % track.trackLength;
+
+export function interpolatePosition(from, to, progress) {
+    const half = track.trackLength / 2;
+    const delta = wrap(to - from + half) - half;
+    return wrap(from + delta * clamp(progress));
+}
 
 export function stationPose(phase, elapsed, duration) {
     const progress = duration > 0 ? clamp(elapsed / duration) : 0;
@@ -54,7 +61,11 @@ export function mountLiveProduction(createView, stroke) {
     let running = false;
     let sample;
     let lastFrame = -Infinity;
+    let displayPositions = [];
+    let fromPositions = [];
+    let interval = 350;
     const previousProducts = Array(track.moverCount).fill(undefined);
+    const loadStarted = Array(track.moverCount).fill(undefined);
     for (const mover of view.movers) mover.group.visible = false;
 
     // Clone only the dyeable bag film materials. The reference owns their disposal.
@@ -90,22 +101,37 @@ export function mountLiveProduction(createView, stroke) {
             for (const mover of view.movers) mover.target = mover.shown;
         }
         wasFresh = Boolean(fresh);
+        if (fresh) {
+            const progress = (now - last) / interval;
+            displayPositions = sample.positions.map((position, index) =>
+                interpolatePosition(fromPositions[index], position, progress));
+            displayPositions.forEach((position, index) => view.setMoverPosition(index, position));
+        }
+        for (let index = 0; index < loadStarted.length; index++) {
+            if (loadStarted[index] === undefined) continue;
+            const remaining = 1 - clamp((now - loadStarted[index]) / 260);
+            view.movers[index].bags?.empty.position?.set(0, 55 * remaining, 35 * remaining);
+            if (remaining === 0) loadStarted[index] = undefined;
+        }
         view._animate(now);
     }
 
     function update(data) {
         if (data.positions.length !== track.moverCount || data.products.length !== track.moverCount) return;
         const reconnect = !wasFresh;
+        const now = performance.now();
+        interval = Math.max(160, Math.min(400, now - last));
+        fromPositions = reconnect ? [...data.positions] : [...displayPositions];
         sample = data;
-        last = performance.now();
+        last = now;
         running = data.running;
         view.setConnected(true, running ? "PLC production live" : "PLC production stopped");
         host.classList.remove("unavailable");
         data.positions.forEach((position, index) => {
-            view.setMoverPosition(index, position);
             const mover = view.movers[index];
             mover.group.visible = true;
             if (reconnect) {
+                view.setMoverPosition(index, position);
                 mover.shown = mover.target;
                 mover.partState = 0;
                 mover.pendingRelease = null;
@@ -114,7 +140,17 @@ export function mountLiveProduction(createView, stroke) {
             const product = data.products[index];
             const part = product === 0 ? 0 : product < 3 ? 1 : 2;
             if (previousProducts[index] !== product) {
+                // A confirmed discharge can arrive after the mover has already left the slot.
+                const discharged = previousProducts[index] === 4 && product === 0;
+                if (discharged && view.dischargeSlots?.length) {
+                    mover.partState = 0; // Skip the renderer's position-based release heuristic.
+                    mover.pendingRelease = { kind: "full", slot: view.dischargeSlots[0], age: Infinity };
+                    view._updatePendingRelease(mover, 0);
+                }
                 view.setMoverPartState(index, part);
+                loadStarted[index] = previousProducts[index] === 0 && product === 1 ? last : undefined;
+                const lift = loadStarted[index] === undefined ? 0 : 1;
+                mover.bags?.empty.position?.set(0, 55 * lift, 35 * lift);
                 previousProducts[index] = product;
             }
             const filling = running && data.stages[1].phase === 30 && data.stages[1].owners.includes(index + 1) && product === 2;
@@ -126,6 +162,7 @@ export function mountLiveProduction(createView, stroke) {
                 entry.material.opacity = entry.opacity * (filling ? entry.kind === "full" ? progress : 1 - progress : 1);
             }
         });
+        if (reconnect) displayPositions = [...data.positions];
         data.stages.forEach((stage, index) => {
             const pose = stationPose(running ? stage.phase : 0, stage.elapsed, stage.duration);
             view.setFillerStroke(index, pose.stroke * stroke);
@@ -148,7 +185,8 @@ export function mountLiveProduction(createView, stroke) {
         view.setFillerStroke(i, 0);
         view.setFillerDispensing(i, false);
     }
-    view.renderer.setPixelRatio(1);
+    if (view.renderer.shadowMap) view.renderer.shadowMap.enabled = false;
+    view.renderer.setPixelRatio(Math.min(0.8, window.devicePixelRatio || 1));
     view.renderer.setAnimationLoop(render);
     window.addEventListener("message", onMessage);
     window.addEventListener("pagehide", () => {
