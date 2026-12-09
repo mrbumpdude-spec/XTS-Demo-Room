@@ -291,3 +291,4 @@ __pycache__/
 # Cake - Uncomment if you are using it
 # tools/
 /Imports/IVLineSimulation/preview.bundle.mjs
+/Imports/IVLineSimulation/index.html

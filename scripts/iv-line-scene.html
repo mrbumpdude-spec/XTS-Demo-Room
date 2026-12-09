@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{{SCRIPT_HASH}}'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
     <title>IV Line Simulation scene</title>
     <style>
         html, body { margin: 0; height: 100%; background: #1d2125; }
@@ -15,6 +15,6 @@
 <body>
     <div id="iv-preview-scene"></div>
     <p id="iv-preview-status" role="status">Loading the local simulation scene.</p>
-    <script src="preview.bundle.mjs"></script>
+    <script>{{SCENE_SCRIPT}}</script>
 </body>
 </html>

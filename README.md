@@ -47,4 +47,4 @@ Keep the internal `Reference/XTS_Flexible_IV_Bag_Filler-main` directory beside t
 node .\scripts\build-iv-line-simulation.cjs
 ```
 
-The first build restores the dependencies pinned by the reference lockfile. Subsequent builds can use `--offline`. Build `TcHmiProject1` in XAE after generating the bundle so the project picks up `Imports/IVLineSimulation/preview.bundle.mjs`. Use the existing XTS HMI Panel profile when publishing. The published page requires only its local HTML and bundle. Keep the reference, build cache, and generated bundle private.
+The first build restores the dependencies pinned by the reference lockfile. Subsequent builds can use `--offline`. Build `TcHmiProject1` in XAE after generating the bundle so the project picks up `Imports/IVLineSimulation/index.html`. Use the existing XTS HMI Panel profile when publishing. The published page requires only the generated scene HTML. Keep the reference, build cache, and generated bundle private.

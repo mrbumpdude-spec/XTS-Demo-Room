@@ -175,8 +175,7 @@
       <SubType>Content</SubType>
     </Content>
     <Content Include="Pages\IvLineSimulation.js" />
-    <Content Include="Imports\IVLineSimulation\index.html" />
-    <Content Include="Imports\IVLineSimulation\preview.bundle.mjs" Condition="Exists('Imports\IVLineSimulation\preview.bundle.mjs')" />
+    <Content Include="Imports\IVLineSimulation\index.html" Condition="Exists('Imports\IVLineSimulation\index.html')" />
     <Content Include="Pages\XtsDiagnostics.content">
       <SubType>Content</SubType>
     </Content>

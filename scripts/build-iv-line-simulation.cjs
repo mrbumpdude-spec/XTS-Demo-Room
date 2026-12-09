@@ -7,7 +7,7 @@ const root = path.resolve(__dirname, "..");
 const reference = path.resolve(root, "../Reference/XTS_Flexible_IV_Bag_Filler-main/hmi-src/xts3d");
 const entry = path.join(reference, "tools/preview/preview.js");
 const dependencyDir = path.join(root, ".cache/iv-line-simulation");
-const output = path.join(root, "TcHmiProject1/Imports/IVLineSimulation/preview.bundle.mjs");
+const output = path.join(root, "TcHmiProject1/Imports/IVLineSimulation/index.html");
 const lock = fs.readFileSync(path.join(reference, "package-lock.json"));
 const digest = crypto.createHash("sha256").update(lock).digest("hex");
 const marker = path.join(dependencyDir, "lock.sha256");
@@ -56,14 +56,22 @@ async function build() {
         legalComments: "eof",
         metafile: true,
         write: false,
-        outfile: output
+        outfile: "preview.js"
     });
     if (Object.keys(result.metafile.inputs).some(file => /(?:^|[\\/])src[\\/]index\.js$|PLC_Sim/i.test(file))) {
         throw new Error("The standalone bundle unexpectedly includes the reference runtime.");
     }
     fs.mkdirSync(path.dirname(output), { recursive: true });
-    fs.writeFileSync(output, result.outputFiles[0].contents);
-    console.log("Built the isolated IV Line Simulation bundle for local HMI use.");
+    // A sandboxed iframe has an opaque origin. Inline the renderer so it never
+    // needs a second authenticated request to the TwinCAT server.
+    const script = result.outputFiles[0].text.replace(/\r\n?/g, "\n");
+    if (/<\/script/i.test(script)) throw new Error("The renderer cannot be embedded safely in HTML.");
+    const hash = crypto.createHash("sha256").update(script).digest("base64");
+    const template = fs.readFileSync(path.join(__dirname, "iv-line-scene.html"), "utf8");
+    const scene = template.replace("{{SCRIPT_HASH}}", () => hash)
+        .replace("{{SCENE_SCRIPT}}", () => script);
+    fs.writeFileSync(output, scene);
+    console.log("Built the self-contained IV Line Simulation page for local HMI use.");
 }
 
 build().catch(error => {
