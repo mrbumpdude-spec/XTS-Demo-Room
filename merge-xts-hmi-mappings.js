@@ -35,8 +35,16 @@ if (mappings.length !== 32 || mappings.some(([, entry]) => entry.ACCESS !== 1 ||
     throw new Error("Expected exactly 32 read-only ADS mover mappings.");
 }
 
+const productionName = "XtsOverview.ProdFeedback";
+const production = projectConfig.SYMBOLS[productionName];
+if (production?.ACCESS !== 1 || production.DOMAIN !== "ADS" ||
+    production.MAPPING !== "PLC1::MAIN::ProdFeedback" || production.SCHEMA?.type !== "string") {
+    throw new Error("Expected the read-only ADS production feedback mapping.");
+}
+
 for (const [name, entry] of mappings) tables[0][name] = entry;
+tables[0][productionName] = production;
 const parsed = path.parse(exportPath);
 const outputPath = process.argv[3] || path.join(parsed.dir, parsed.name + ".XtsMoverMappings.json");
 fs.writeFileSync(outputPath, JSON.stringify(config, null, 4) + "\n", { flag: "wx" });
-console.log("Import this updated TcHmiSrv configuration on the IPC:", outputPath);
+console.log("Import this updated TcHmiSrv configuration with mover and production feedback mappings:", outputPath);
