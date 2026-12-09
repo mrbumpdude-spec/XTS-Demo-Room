@@ -1,5 +1,5 @@
 <div id="XtsDiagnostics" data-tchmi-type="TcHmi.Controls.System.TcHmiContent" data-tchmi-top="0" data-tchmi-left="0" data-tchmi-width="100" data-tchmi-height="100" data-tchmi-width-unit="%" data-tchmi-height-unit="%">
-    <div id="XtsDiagnosticsBody" data-tchmi-type="TcHmi.Controls.System.TcHmiHtmlHost" data-tchmi-left="0" data-tchmi-right="0" data-tchmi-top="0" data-tchmi-bottom="0">
+    <div id="XtsDiagnosticsBody" data-tchmi-type="TcHmi.Controls.System.TcHmiHtmlHost" data-tchmi-left="0" data-tchmi-right="0" data-tchmi-top="0" data-tchmi-bottom="46" data-tchmi-bottom-unit="%">
     <main class="xts-overview">
         <h1>Mover Diagnostics</h1>
         <section class="xts-panel" aria-label="PLC diagnostics">
@@ -28,4 +28,5 @@
         </section>
     </main>
     </div>
+    <div id="DiagnosticTrackRegion" data-tchmi-type="TcHmi.Controls.System.TcHmiRegion" data-tchmi-left="12" data-tchmi-right="12" data-tchmi-top="55" data-tchmi-top-unit="%" data-tchmi-bottom="12" data-tchmi-target-content="Pages/XtsTrack.content"></div>
 </div>

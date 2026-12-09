@@ -104,6 +104,36 @@
             typeof value(current, "IVDownstreamBusy") === "boolean";
     }
 
+    function productionFrame(message) {
+        document.getElementById("LiveProductionFrame")?.contentWindow?.postMessage({
+            channel: "xts-live-production", ...message
+        }, "*");
+    }
+
+    function renderProductionScene(current, mode, machineState, data) {
+        if (!current.live) return;
+        if (mode !== undefined && (mode === 2) !== current.productionScene) {
+            current.productionScene = mode === 2;
+            TcHmi.Controls.get("XtsTrackRegion")?.setTargetContent?.(current.productionScene ?
+                "Pages/LiveProduction.content" : "Pages/XtsTrack.content");
+        }
+        field(current, "view-title", current.productionScene ? "Live Production" : "Live Demo");
+        if (mode !== 2 || !data || data.length !== 24 ||
+            !movers.every(id => Number.isFinite(value(current, "MoverTrackPosition" + id))) ||
+            !Number.isFinite(machineState) || current.sentProductionAt === current.lastRead) return;
+        if (!document.getElementById("LiveProductionFrame")?.contentWindow) return;
+        current.sentProductionAt = current.lastRead;
+        productionFrame({ sample: {
+            running: machineState === 30,
+            positions: movers.map(id => value(current, "MoverTrackPosition" + id)),
+            products: data.slice(6, 14),
+            stages: [0, 1].map(index => ({
+                phase: data[index], elapsed: data[14 + index * 2], duration: data[15 + index * 2],
+                owners: data.slice(18 + index * 3, 21 + index * 3)
+            }))
+        } });
+    }
+
     function render(current) {
         const connected = fresh(current);
         if (!connected) current.values.clear();
@@ -192,14 +222,18 @@
             waiting = activity.length ? activity.join("  /  ") : "Awaiting station arrivals.";
         }
         const rawProduction = value(current, "ProdFeedback");
-        const production = /^\d+(,\d+){13}$/.test(rawProduction ?? "") ? rawProduction.split(",").map(Number) : undefined;
+        const production = /^\d+(,\d+){13}((,\d+){10})?$/.test(rawProduction ?? "") ? rawProduction.split(",").map(Number) : undefined;
+        renderProductionScene(current, mode, machineState, production);
         movers.forEach(id => cell(current, "mover-product", id, mode === 2 ?
             (productStates[production?.[id + 5]] ?? "Unavailable") : "—"));
         if (mode === 2) {
+            const progress = index => production?.length === 24 && production[15 + index * 2] > 0 &&
+                [10, 20, 30, 40].includes(production[index]) ?
+                " · " + Math.min(100, Math.floor(100 * production[14 + index * 2] / production[15 + index * 2])) + "%" : "";
             const summary = production ? [
-                "Nitrogen · " + production[2] + "/3 · " + (prodPhases[production[0]] ?? "Unavailable"),
+                "Nitrogen · " + production[2] + "/3 · " + (prodPhases[production[0]] ?? "Unavailable") + progress(0),
                 "Liquid · " + production[3] + "/3 · " +
-                    (production[1] === 0 ? "Awaiting batch" : (prodPhases[production[1]] ?? "Unavailable")),
+                    (production[1] === 0 ? "Awaiting batch" : (prodPhases[production[1]] ?? "Unavailable")) + progress(1),
                 production[4] + " batches · " + production[5] + " bags"
             ] : ["Nitrogen unavailable", "Liquid unavailable", "Counts unavailable"];
             ["XtsBatchStation2", "XtsBatchStation3", "XtsBatchStation4"].forEach((id, index) =>
@@ -321,6 +355,7 @@
             page, root, live: page === "StartPage",
             values: new Map(), readIssues: [], lastRead: -Infinity, readPending: false, pending: null
         };
+        current.productionScene = false;
         session = current;
         current.timer = setInterval(() => poll(current), 350);
         poll(current);
@@ -403,6 +438,9 @@
     }
     for (const name of commands) {
         TcHmi.EventProvider.register("XtsCommand" + name + ".onPressed", () => send(name));
+    }
+    for (const camera of ["entire", "nitrogen", "liquid", "handling"]) {
+        TcHmi.EventProvider.register("ProductionCamera_" + camera + ".onPressed", () => productionFrame({ camera }));
     }
     TcHmi.EventProvider.register("XtsDemoClassic.onPressed", () => selectMode(0));
     TcHmi.EventProvider.register("XtsDemoIV.onPressed", () => selectMode(1));

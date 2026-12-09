@@ -1,0 +1,9 @@
+<div id="LiveProduction" data-tchmi-type="TcHmi.Controls.System.TcHmiContent" data-tchmi-top="0" data-tchmi-left="0" data-tchmi-width="100" data-tchmi-height="100" data-tchmi-width-unit="%" data-tchmi-height-unit="%">
+    <div id="LiveProductionScene" data-tchmi-type="TcHmi.Controls.System.TcHmiHtmlHost" data-tchmi-top="50" data-tchmi-left="0" data-tchmi-right="0" data-tchmi-bottom="0">
+        <iframe id="LiveProductionFrame" title="Live production 3D view" sandbox="allow-scripts" src="Imports/IVLiveProduction/index.html" style="width:100%;height:100%;border:0;display:block"></iframe>
+    </div>
+    <div id="ProductionCamera_entire" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-text="Entire machine" data-tchmi-top="8" data-tchmi-left="12" data-tchmi-width="110" data-tchmi-height="34"></div>
+    <div id="ProductionCamera_nitrogen" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-text="Nitrogen" data-tchmi-top="8" data-tchmi-left="127" data-tchmi-width="110" data-tchmi-height="34"></div>
+    <div id="ProductionCamera_liquid" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-text="Liquid" data-tchmi-top="8" data-tchmi-left="242" data-tchmi-width="110" data-tchmi-height="34"></div>
+    <div id="ProductionCamera_handling" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-text="Load / discharge" data-tchmi-top="8" data-tchmi-left="357" data-tchmi-width="110" data-tchmi-height="34"></div>
+</div>

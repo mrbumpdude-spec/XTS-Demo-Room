@@ -56,3 +56,19 @@ Select the mode while Disabled or Stopped. Enable and Start follow the normal ma
 The HMI uses a read-only `XtsOverview.ProdFeedback` mapping to `PLC1::MAIN::ProdFeedback` in both profiles. It carries nitrogen and liquid phases, their confirmed counts, completed batches and bags, and the eight mover product states in display order. Before publishing, confirm that the engineering server has this mapping and still reports all 55 expected values. PLC variables for the individual phases, product states, and timing presets are available to integrate with future recipes and visualization.
 
 The live mover identification is AT9011-0070-0550. The saved XTS object still selects AT9011_0050 with AT9001_0550. Verify which configuration will be activated and inspect installed tooling and curve clearance before commissioning. The production route leaves the existing collision-avoidance configuration in place and uses the standard station moves. Build and run the offline checks with `node --test tests/*.test.*`.
+
+## Live Production visualization
+
+The Live Demo screen opens the live 3D view automatically when IV Bag Production Demo is selected. Classic and IV Bag Demo keep the native track view. Mover Diagnostics also hosts the native XTS View. IV Line Simulation remains the separate four-up concept.
+
+From the XTS Demo Room directory, build the private live scene:
+
+```powershell
+node .\scripts\build-iv-line-simulation.cjs --live --offline
+```
+
+On a fresh workstation, omit `--offline` for the first dependency restore. Reopen the HMI project after generating the scene and build it before publishing. The generated `TcHmiProject1/Imports/IVLiveProduction/index.html` is a single local asset with the renderer and CAD embedded. Keep it private. Building without `--live` builds the separate concept scene.
+
+The HMI still expects 55 PLC values. The existing read-only `ProdFeedback` symbol retains its first 14 fields and appends ten values: nitrogen elapsed/preset, liquid elapsed/preset, and the three assigned mover IDs for each station. Times are milliseconds. An older PLC can still report production status but needs the appended values to drive 3D animations. Keep the existing mappings and publish profile and deploy the PLC feedback update through your normal commissioning process.
+
+Check the eight movers against the native XTS View, including the 3000-to-0 wrap. Verify all four camera presets, both three-up station animations, the downstream hold, and individual loading and discharge. Check that stale feedback stops the nozzle animations and freezes the displayed mover positions. Navigate between Live Production, Mover Diagnostics, and IV Line Simulation several times and confirm that the live scene resumes on fresh data.

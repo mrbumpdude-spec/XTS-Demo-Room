@@ -7,7 +7,9 @@ const root = path.resolve(__dirname, "..");
 const reference = path.resolve(root, "../Reference/XTS_Flexible_IV_Bag_Filler-main/hmi-src/xts3d");
 const entry = path.join(reference, "tools/preview/preview.js");
 const dependencyDir = path.join(root, ".cache/iv-line-simulation");
-const output = path.join(root, "TcHmiProject1/Imports/IVLineSimulation/index.html");
+const live = process.argv.includes("--live");
+const output = path.join(root, "TcHmiProject1/Imports",
+    live ? "IVLiveProduction/index.html" : "IVLineSimulation/index.html");
 const lock = fs.readFileSync(path.join(reference, "package-lock.json"));
 const digest = crypto.createHash("sha256").update(lock).digest("hex");
 const marker = path.join(dependencyDir, "lock.sha256");
@@ -36,11 +38,17 @@ if (firstImport < 0 || parameters < firstImport || setup < parameters || end < s
     throw new Error("The reference preview entry structure changed. Review its scene setup before rebuilding.");
 }
 const adapter = JSON.stringify(path.join(__dirname, "iv-line-preview.mjs"));
-const contents = source.slice(firstImport, parameters) +
+const previewContents = source.slice(firstImport, parameters) +
     "import { mountPreview } from " + adapter + ";\n" +
     "mountPreview(host => { const MOVERS = 12;\n" +
     source.slice(setup, end).replace("document.getElementById('host')", "host") +
     "return view; }, createFillLineSim, FILLING);\n";
+const liveAdapter = JSON.stringify(path.join(__dirname, "iv-production-view.mjs"));
+const contents = live ? source.slice(firstImport, parameters)
+    .replace(/^import .*fill-line-sim.*$/m, "") +
+    "import { mountLiveProduction } from " + liveAdapter + ";\n" +
+    "mountLiveProduction((host, options) => new XtsTrack3D(host, { ...options, models: { tooling, bagFull, bagEmpty } }), FILLING.stroke);" :
+    previewContents;
 
 async function build() {
     const result = await esbuild.build({
@@ -71,7 +79,7 @@ async function build() {
     const scene = template.replace("{{SCRIPT_HASH}}", () => hash)
         .replace("{{SCENE_SCRIPT}}", () => script);
     fs.writeFileSync(output, scene);
-    console.log("Built the self-contained IV Line Simulation page for local HMI use.");
+    console.log("Built the self-contained " + (live ? "Live Production" : "IV Line Simulation") + " page.");
 }
 
 build().catch(error => {

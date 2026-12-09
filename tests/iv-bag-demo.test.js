@@ -72,7 +72,7 @@ function simulate() {
         ProdLoadTime: 250, ProdSettleTime: 50, ProdDockTime: 500, ProdN2Time: 1000,
         ProdLiquidTime: 1500, ProdRetractTime: 500, ProdDropTime: 300,
         moverId: 0, slot: 0, destination: 0, stage: 0, firstSlot: 0, arrived: null, duration: 0,
-        InitialParameterSet: {}, UINT_TO_USINT: Number,
+        InitialParameterSet: {}, UINT_TO_USINT: Number, TIME_TO_UDINT: Number,
         ProdFeedback: "", CONCAT: (a, b) => a + b, USINT_TO_STRING: String, UINT_TO_STRING: String, UDINT_TO_STRING: String,
         IVStationMover: null, BatchRelease: false, IVSlot: 0, nextStation: 4, i: 0,
         mediumVelocity: 800, lowVelocity: 200, highVelocity: 1200, clock: 0,
@@ -105,9 +105,11 @@ function simulate() {
         function run(input, duration) {
             if (!input) start = undefined;
             else start ??= s.clock;
+            run.ET = input ? Math.min(duration, s.clock - start) : 0;
+            if (duration !== undefined) run.PT = duration;
             run.Q = input && s.clock - start >= duration;
         }
-        run.Q = false;
+        run.Q = false; run.ET = 0; run.PT = 0;
         return run;
     };
     s.StationTimer = Array.from({ length: 3 }, timer);
@@ -362,6 +364,8 @@ test("HMI verifies 55 values, all four mover families, and reconnect without wri
     const fields = {};
     const enabled = {};
     const nativeText = {};
+    const sceneMessages = [];
+    const sceneRoutes = [];
     const waitingPanel = { dataset: {} };
     const writes = [];
     let ready = true;
@@ -377,6 +381,7 @@ test("HMI verifies 55 values, all four mover families, and reconnect without wri
         document: {
             getElementById(id) {
                 if (id === "XtsBatchWaiting") return waitingPanel;
+                if (id === "LiveProductionFrame") return { contentWindow: { postMessage: msg => sceneMessages.push(msg) } };
                 return {
                     querySelector(key) {
                         if (id === "StartPage" && /data-field="(sequence|batch|demo-mode|iv-process)"|data-station=/.test(key)) return null;
@@ -390,7 +395,8 @@ test("HMI verifies 55 values, all four mover families, and reconnect without wri
             Errors: { NONE: 0 }, EventProvider: { register: (name, fn) => { events[name] = fn; } },
             Controls: { get: name => ({
                 setIsEnabled: on => { enabled[name] = on; },
-                setText: text => { nativeText[name] = text; }
+                setText: text => { nativeText[name] = text; },
+                setTargetContent: path => { if (name === "XtsTrackRegion") sceneRoutes.push(path); }
             }) },
             Server: {
                 isReady: () => ready,
@@ -451,6 +457,17 @@ test("HMI verifies 55 values, all four mover families, and reconnect without wri
     assert.match(nativeText.XtsBatchStation2, /3\/3.*Dispensing/);
     assert.equal(nativeText.XtsBatchWaiting, "Liquid complete · downstream held");
     assert.equal(enabled.XtsDemoProduction, false);
+    assert.equal(sceneRoutes.at(-1), "Pages/LiveProduction.content");
+    assert.equal(sceneMessages.length, 0); // Old PLC snapshot has no timing or membership.
+    data("ProdFeedback", "30,50,3,3,7,21,0,1,2,3,4,0,1,4,500,1000,0,0,1,2,3,4,5,6");
+    clock += 350; poll();
+    assert.match(nativeText.XtsBatchStation2, /50%/);
+    assert.equal(sceneMessages.length, 1);
+    assert.deepEqual(Array.from(sceneMessages[0].sample.stages[0].owners), [1, 2, 3]);
+    assert.equal(sceneMessages[0].sample.positions.length, 8);
+    events["ProductionCamera_liquid.onPressed"]();
+    assert.equal(sceneMessages.at(-1).camera, "liquid");
+    assert.deepEqual(writes.at(-1), [prefix + "DemoModeRequest", 2]);
     events["XtsDiagnostics.onAttached"]();
     assert.equal(fields['[data-mover-product="8"]'].textContent, "Ready for discharge");
 });
@@ -498,6 +515,9 @@ test("PLC production scan transfers ordered movers, overlaps work, and clears do
     assert.equal(s.ProdPhase[1], 50);
     assert.equal(s.ProdBags, 0);
     assert.deepEqual(s.ProdOwner.slice(12, 15), [8, 1, 6]);
+    const feedback = s.ProdFeedback.split(",").map(Number);
+    assert.equal(feedback.length, 24);
+    assert.deepEqual(feedback.slice(21, 24), [8, 1, 6]);
     s.IVDownstreamBusy = false;
     for (let i = 0; i < 5400 && s.ProdBatches < 10; i++) s.scan(10);
     assert.equal(s.ProdBatches, 10);

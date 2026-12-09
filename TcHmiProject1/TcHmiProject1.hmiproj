@@ -168,6 +168,10 @@
     <Content Include="Pages\StartPage.content">
       <SubType>Content</SubType>
     </Content>
+    <Content Include="Pages\LiveProduction.content">
+      <SubType>Content</SubType>
+    </Content>
+    <Content Include="Imports\IVLiveProduction\index.html" Condition="Exists('Imports\IVLiveProduction\index.html')" />
     <Content Include="Pages\XtsTrack.content">
       <SubType>Content</SubType>
     </Content>

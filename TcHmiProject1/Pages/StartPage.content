@@ -1,7 +1,7 @@
 <div id="StartPage" data-tchmi-type="TcHmi.Controls.System.TcHmiContent" data-tchmi-top="0" data-tchmi-left="0" data-tchmi-width="100" data-tchmi-height="100" data-tchmi-width-unit="%" data-tchmi-height-unit="%">
     <div id="XtsOverviewHeader" data-tchmi-type="TcHmi.Controls.System.TcHmiHtmlHost" data-tchmi-left="0" data-tchmi-right="0" data-tchmi-top="0" data-tchmi-height="90">
     <main class="xts-overview xts-live-header">
-        <h1>Live Demo</h1>
+        <h1 data-field="view-title">Live Demo</h1>
         <section class="xts-panel" aria-label="Machine status">
             <div class="xts-status" role="status">
                 <span class="xts-chip" data-field="connection" data-tone="warning">PLC data unavailable</span>
