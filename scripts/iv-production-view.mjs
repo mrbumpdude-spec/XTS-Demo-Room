@@ -39,7 +39,7 @@ export function mountLiveProduction(createView, stroke) {
 
     const parentOrigin = new URL(location.href).origin;
     const cameras = {
-        entire: [[450, 2900, -1900], [50, 30, 0]],
+        entire: [[450, 3150, -2250], [100, 90, 50]],
         nitrogen: [[760, 1050, -970], [270, 90, -160]],
         liquid: [[740, 1050, 965], [230, 90, 160]],
         handling: [[-1000, 1700, 540], [-220, 25, 0]]

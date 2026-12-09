@@ -50,12 +50,29 @@ const contents = live ? source.slice(firstImport, parameters)
     "mountLiveProduction((host, options) => new XtsTrack3D(host, { ...options, models: { tooling, bagFull, bagEmpty } }), FILLING.stroke);" :
     previewContents;
 
+const liveStationLabels = {
+    name: "live-station-slot-labels",
+    setup(build) {
+        build.onLoad({ filter: /FillingStation3D\.js$/ }, args => {
+            const source = fs.readFileSync(args.path, "utf8");
+            const label = "labelTexture(this.kind.title, this.kind.plate)";
+            if (!source.includes(label)) throw new Error("Reference filling-station label API changed.");
+            return {
+                contents: source.replace(label,
+                    'labelTexture(this.kind.title.replace("4-UP", o.slotX.length + "-UP"), this.kind.plate)'),
+                resolveDir: path.dirname(args.path)
+            };
+        });
+    }
+};
+
 async function build() {
     const result = await esbuild.build({
         stdin: { contents, resolveDir: path.dirname(entry), sourcefile: "preview.js", loader: "js" },
         bundle: true,
         loader: { ".stl": "binary" },
         nodePaths: [path.join(dependencyDir, "node_modules")],
+        plugins: live ? [liveStationLabels] : [],
         format: "iife",
         // The reference uses this only to detect direct Node.js CLI execution.
         define: { "import.meta.url": '""' },
