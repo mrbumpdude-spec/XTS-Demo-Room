@@ -12,8 +12,11 @@
     const commands = ["Enable", "Start", "Stop", "Disable"];
     const allowedStates = { Enable: [0], Start: [20, 50], Stop: [30], Disable: [10, 20, 30, 40, 50] };
     const feedbackStates = { Enable: [10, 20], Start: [30], Stop: [40, 50], Disable: [60, 0] };
-    const demoModes = { 0: "Classic Demo", 1: "IV Bag Demo" };
+    const demoModes = { 0: "Classic Demo", 1: "IV Bag Demo", 2: "IV Bag Production Demo" };
     const ivSteps = { 0: "Collecting", 10: "Docking", 20: "Dispensing", 30: "Retracting nozzles", 40: "Fill complete", 50: "Releasing batch" };
+    const prodPhases = { 0: "Collecting", 5: "Receiving batch", 10: "Settling", 20: "Docking",
+        30: "Dispensing", 40: "Retracting", 50: "Process complete", 60: "Transferring" };
+    const productStates = ["Empty", "Bag loaded", "Nitrogen processed", "Liquid filled", "Ready for discharge"];
     const batchControls = {
         "demo-mode": "XtsBatchMode", batch: "XtsBatchOccupied",
         sequence: "XtsBatchWaiting", "iv-process": "XtsBatchProcess"
@@ -33,6 +36,7 @@
         point("IVBatchOccupied", "number"),
         point("IVDownstreamBusy", "boolean"),
         point("IVCompletedBatches", "number"),
+        point("ProdFeedback", "string"),
         ...commands.map(name => point(name, "boolean")),
         ...stations.map((_, index) => point("Station" + index, "boolean")),
         ...movers.flatMap(id => [
@@ -91,12 +95,12 @@
 
     function canSelectMode(current, mode) {
         return fresh(current) && !current.pending && [0, 50].includes(value(current, "MachineState")) &&
-            value(current, "DemoModeRequest") === -1 && [0, 1].includes(value(current, "DemoMode")) &&
+            value(current, "DemoModeRequest") === -1 && [0, 1, 2].includes(value(current, "DemoMode")) && (mode !== 2 || typeof value(current, "ProdFeedback") === "string") &&
             value(current, "DemoMode") !== mode;
     }
 
     function canToggleDownstream(current) {
-        return fresh(current) && !current.pending && value(current, "DemoMode") === 1 &&
+        return fresh(current) && !current.pending && [1, 2].includes(value(current, "DemoMode")) &&
             typeof value(current, "IVDownstreamBusy") === "boolean";
     }
 
@@ -187,6 +191,31 @@
             else if (filled) activity.push("Batch awaiting " + (3 - filled) + " mover" + (filled === 2 ? "" : "s"));
             waiting = activity.length ? activity.join("  /  ") : "Awaiting station arrivals.";
         }
+        const rawProduction = value(current, "ProdFeedback");
+        const production = /^\d+(,\d+){13}$/.test(rawProduction ?? "") ? rawProduction.split(",").map(Number) : undefined;
+        movers.forEach(id => cell(current, "mover-product", id, mode === 2 ?
+            (productStates[production?.[id + 5]] ?? "Unavailable") : "—"));
+        if (mode === 2) {
+            const summary = production ? [
+                "Nitrogen · " + production[2] + "/3 · " + (prodPhases[production[0]] ?? "Unavailable"),
+                "Liquid · " + production[3] + "/3 · " +
+                    (production[1] === 0 ? "Awaiting batch" : (prodPhases[production[1]] ?? "Unavailable")),
+                production[4] + " batches · " + production[5] + " bags"
+            ] : ["Nitrogen unavailable", "Liquid unavailable", "Counts unavailable"];
+            ["XtsBatchStation2", "XtsBatchStation3", "XtsBatchStation4"].forEach((id, index) =>
+                TcHmi.Controls.get(id)?.setText(summary[index]));
+            field(current, "batch", "Three-up production");
+            field(current, "iv-process", downstreamBusy ? "Downstream hold active" : "Downstream ready");
+            if (machineState === 30) {
+                waiting = !production ? "Waiting for production feedback" :
+                    production[1] === 50 && downstreamBusy ? "Liquid complete · downstream held" :
+                    production[1] === 50 ? "Liquid complete · discharging or waiting for return capacity" :
+                    production[0] === 50 ? "Nitrogen complete · waiting for liquid slots" :
+                    production[0] === 60 ? "Transferring batch to liquid" :
+                    production[0] === 0 && production[2] < 3 ? "Nitrogen · waiting for three carriers" :
+                    "Production cycle active";
+            }
+        }
         field(current, "sequence", waiting);
         if (current.live) {
             const waitingPanel = document.getElementById("XtsBatchWaiting");
@@ -221,6 +250,7 @@
         }
         TcHmi.Controls.get("XtsDemoClassic")?.setIsEnabled(canSelectMode(current, 0));
         TcHmi.Controls.get("XtsDemoIV")?.setIsEnabled(canSelectMode(current, 1));
+        TcHmi.Controls.get("XtsDemoProduction")?.setIsEnabled(canSelectMode(current, 2));
         const hold = TcHmi.Controls.get("XtsDemoHold");
         hold?.setText(downstreamBusy ? "Clear downstream busy" : "Simulate downstream busy");
         hold?.setIsEnabled(canToggleDownstream(current));
@@ -376,5 +406,6 @@
     }
     TcHmi.EventProvider.register("XtsDemoClassic.onPressed", () => selectMode(0));
     TcHmi.EventProvider.register("XtsDemoIV.onPressed", () => selectMode(1));
+    TcHmi.EventProvider.register("XtsDemoProduction.onPressed", () => selectMode(2));
     TcHmi.EventProvider.register("XtsDemoHold.onPressed", toggleDownstream);
 })();

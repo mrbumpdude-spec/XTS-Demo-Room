@@ -13,16 +13,16 @@
         <section class="xts-panel">
             <h2>Movers</h2>
             <table aria-label="Eight PLC mover slots">
-                <thead><tr><th scope="col">Mover</th><th scope="col">Actual track position (mm)</th><th scope="col">Actual velocity (mm/s)</th><th scope="col">Motion / fault</th></tr></thead>
+                <thead><tr><th scope="col">Mover</th><th scope="col">Actual track position (mm)</th><th scope="col">Actual velocity (mm/s)</th><th scope="col">Motion / fault</th><th scope="col">Simulated product</th></tr></thead>
                 <tbody>
-                    <tr><th scope="row">1</th><td data-mover-position="1">—</td><td data-mover-velocity="1">—</td><td data-mover-status="1">Unavailable</td></tr>
-                    <tr><th scope="row">2</th><td data-mover-position="2">—</td><td data-mover-velocity="2">—</td><td data-mover-status="2">Unavailable</td></tr>
-                    <tr><th scope="row">3</th><td data-mover-position="3">—</td><td data-mover-velocity="3">—</td><td data-mover-status="3">Unavailable</td></tr>
-                    <tr><th scope="row">4</th><td data-mover-position="4">—</td><td data-mover-velocity="4">—</td><td data-mover-status="4">Unavailable</td></tr>
-                    <tr><th scope="row">5</th><td data-mover-position="5">—</td><td data-mover-velocity="5">—</td><td data-mover-status="5">Unavailable</td></tr>
-                    <tr><th scope="row">6</th><td data-mover-position="6">—</td><td data-mover-velocity="6">—</td><td data-mover-status="6">Unavailable</td></tr>
-                    <tr><th scope="row">7</th><td data-mover-position="7">—</td><td data-mover-velocity="7">—</td><td data-mover-status="7">Unavailable</td></tr>
-                    <tr><th scope="row">8</th><td data-mover-position="8">—</td><td data-mover-velocity="8">—</td><td data-mover-status="8">Unavailable</td></tr>
+                    <tr><th scope="row">1</th><td data-mover-position="1">—</td><td data-mover-velocity="1">—</td><td data-mover-status="1">Unavailable</td><td data-mover-product="1">—</td></tr>
+                    <tr><th scope="row">2</th><td data-mover-position="2">—</td><td data-mover-velocity="2">—</td><td data-mover-status="2">Unavailable</td><td data-mover-product="2">—</td></tr>
+                    <tr><th scope="row">3</th><td data-mover-position="3">—</td><td data-mover-velocity="3">—</td><td data-mover-status="3">Unavailable</td><td data-mover-product="3">—</td></tr>
+                    <tr><th scope="row">4</th><td data-mover-position="4">—</td><td data-mover-velocity="4">—</td><td data-mover-status="4">Unavailable</td><td data-mover-product="4">—</td></tr>
+                    <tr><th scope="row">5</th><td data-mover-position="5">—</td><td data-mover-velocity="5">—</td><td data-mover-status="5">Unavailable</td><td data-mover-product="5">—</td></tr>
+                    <tr><th scope="row">6</th><td data-mover-position="6">—</td><td data-mover-velocity="6">—</td><td data-mover-status="6">Unavailable</td><td data-mover-product="6">—</td></tr>
+                    <tr><th scope="row">7</th><td data-mover-position="7">—</td><td data-mover-velocity="7">—</td><td data-mover-status="7">Unavailable</td><td data-mover-product="7">—</td></tr>
+                    <tr><th scope="row">8</th><td data-mover-position="8">—</td><td data-mover-velocity="8">—</td><td data-mover-status="8">Unavailable</td><td data-mover-product="8">—</td></tr>
                 </tbody>
             </table>
         </section>

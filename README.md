@@ -25,13 +25,13 @@ Classic Demo is the PLC startup mode. Select **IV Bag Demo** while the machine i
 
 Stop, Disable, or a group fault cancels the active IV cycle. A fresh Start uses the normal return-to-queue sequence and collects a new batch. The downstream simulation setting is maintained independently of cycle progress. It can be cleared while stopped without releasing anything.
 
-The overview expects **54 PLC values**. Before publishing, verify that XAE's active engineering-server map contains the six demo aliases (`DemoMode`, `DemoModeRequest`, `IVStep`, `IVBatchOccupied`, `IVDownstreamBusy`, and `IVCompletedBatches` under `XtsOverview`). Use the existing `remote` configuration. Mover 8 still reads ADS index 7 in all four mover families.
+The overview expects **55 PLC values**. Before publishing, verify that XAE's active engineering-server map contains the six demo aliases (`DemoMode`, `DemoModeRequest`, `IVStep`, `IVBatchOccupied`, `IVDownstreamBusy`, and `IVCompletedBatches` under `XtsOverview`). Use the existing `remote` configuration. Mover 8 still reads ADS index 7 in all four mover families.
 
 Run `node --test tests/iv-bag-demo.test.js` for the offline PLC scan simulation and HMI checks.
 
 ## Live Demo and XTS View
 
-Live Demo uses Beckhoff's XTS View with the target's SystemView layout and native mover ID labels. The PLC batch panel remains beside it. Mover Diagnostics contains the eight mover rows and PLC symbol errors. Both views use the same 54 PLC values and command feedback.
+Live Demo uses Beckhoff's XTS View with the target's SystemView layout and native mover ID labels. The PLC batch panel remains beside it. Mover Diagnostics contains the eight mover rows and PLC symbol errors. Both views use the same 55 PLC values and command feedback.
 
 The solution references `Beckhoff.TwinCAT.HMI.XTS.Controls` 4.4.5 and `Beckhoff.TwinCAT.HMI.XTS` 4.4.3. If restore does not find them, use **TcHmiProject1 → Manage NuGet Packages → Browse** and select **Beckhoff Offline Packages** (`C:\ProgramData\Beckhoff\NuGetPackages` on this engineering station), or **TwinCAT XTS Technology** on an installation that provides that source. Select the Controls version and review the companion server extension before accepting the changes. Reload the solution so the engineering server registers the package and extension. [Beckhoff installation instructions](https://infosys.beckhoff.com/content/1033/xts_software/10717648395.html)
 
@@ -48,3 +48,11 @@ node .\scripts\build-iv-line-simulation.cjs
 ```
 
 The first build restores the dependencies pinned by the reference lockfile. Subsequent builds can use `--offline`. Build `TcHmiProject1` in XAE after generating the bundle so the project picks up `Imports/IVLineSimulation/index.html`. Use the existing XTS HMI Panel profile when publishing. The published page requires only the generated scene HTML. Keep the reference, build cache, and generated bundle private.
+
+## IV Bag Production Demo
+
+Select the mode while Disabled or Stopped. Enable and Start follow the normal machine controls. The sequence uses a 160 mm loading stop, a three-position queue at 280/400/520 mm, nitrogen at 650/770/890 mm, liquid at 1650/1770/1890 mm, discharge at 2010 mm, and return buffering at 2140/2260/2380 mm. Nitrogen and liquid maintain separate timed phases. Transfer reserves all three liquid positions and sends the downstream mover first. Downstream hold inhibits new discharge admissions. An already admitted mover can finish its simulated discharge. A fresh Start rebuilds the loading queue and clears interrupted virtual products. Counts are maintained for the PLC session.
+
+The HMI uses a read-only `XtsOverview.ProdFeedback` mapping to `PLC1::MAIN::ProdFeedback` in both profiles. It carries nitrogen and liquid phases, their confirmed counts, completed batches and bags, and the eight mover product states in display order. Before publishing, confirm that the engineering server has this mapping and still reports all 55 expected values. PLC variables for the individual phases, product states, and timing presets are available to integrate with future recipes and visualization.
+
+The live mover identification is AT9011-0070-0550. The saved XTS object still selects AT9011_0050 with AT9001_0550. Verify which configuration will be activated and inspect installed tooling and curve clearance before commissioning. The production route leaves the existing collision-avoidance configuration in place and uses the standard station moves. Build and run the offline checks with `node --test tests/*.test.*`.

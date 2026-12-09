@@ -6129,6 +6129,16 @@
             },
             "USEMAPPING": true
         },
+        "XtsOverview.ProdFeedback": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": false,
+            "HIDDEN": false,
+            "MAPPING": "PLC1::MAIN::ProdFeedback",
+            "OPTIONS": {},
+            "SCHEMA": { "type": "string" },
+            "USEMAPPING": true
+        },
         "XtsOverview.DemoMode": {
             "ACCESS": 1,
             "DOMAIN": "ADS",

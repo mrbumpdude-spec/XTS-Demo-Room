@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.21">
   <POU Name="MAIN" Id="{c992ed33-41fe-02c4-17ef-23123b9a5b23}" SpecialFunc="None">
     <Declaration><![CDATA[PROGRAM MAIN
@@ -57,11 +57,31 @@ VAR
     IVSlot : USINT;
     IVStepTimer : TON;
     BatchRelease : BOOL;
+    ProdOwner : ARRAY[5..18] OF UINT;
+    ProdProduct : ARRAY[1..GVL.NUM_MOVERS] OF USINT;
+    ProdPhase : ARRAY[0..1] OF USINT;
+    ProdFillTimer : ARRAY[0..1] OF TON;
+    ProdLoadTimer : TON;
+    ProdDropTimer : TON;
+    ProdOccupied : ARRAY[0..1] OF UINT;
+    ProdBatches : UDINT;
+    ProdBags : UDINT;
+    ProdFeedback : STRING(160);
+    ProdLoadTime : TIME := T#250MS;
+    ProdSettleTime : TIME := T#50MS;
+    ProdDockTime : TIME := T#500MS;
+    ProdN2Time : TIME := T#1S;
+    ProdLiquidTime : TIME := T#1500MS;
+    ProdRetractTime : TIME := T#500MS;
+    ProdDropTime : TIME := T#300MS;
+    ProdAdmitted : ARRAY[1..GVL.NUM_MOVERS] OF BOOL;
+    PurgeToLoad : BOOL;
 
 END_VAR
 VAR CONSTANT
     MODE_CLASSIC : INT := 0;
     MODE_IV : INT := 1;
+    MODE_PRODUCTION : INT := 2;
     NO_MODE_REQUEST : INT := -1;
     IV_COLLECT : INT := 0;
     IV_DOCK : INT := 10;
@@ -87,7 +107,7 @@ RequestedDemoMode := DemoModeRequest;
 IF RequestedDemoMode <> NO_MODE_REQUEST THEN
     DemoModeRequest := NO_MODE_REQUEST;
     IF (MainState = MainStateMachine_enum.MS_DISABLED OR MainState = MainStateMachine_enum.MS_STOPPED)
-        AND (RequestedDemoMode = MODE_CLASSIC OR RequestedDemoMode = MODE_IV) THEN
+        AND (RequestedDemoMode = MODE_CLASSIC OR RequestedDemoMode = MODE_IV OR RequestedDemoMode = MODE_PRODUCTION) THEN
         DemoMode := RequestedDemoMode;
     END_IF
 END_IF
@@ -130,7 +150,20 @@ CASE MainState OF
             FOR i := 0 TO 2 DO
                 StationTimer[i](IN := FALSE);
             END_FOR
-            System.CompleteMoverList.SetAllVelocity(mediumVelocity).MoveAllToStation(Station[0]);
+            IF DemoMode = MODE_PRODUCTION THEN
+                FOR i := 5 TO 18 DO
+                    ProdOwner[i] := 0;
+                END_FOR
+                FOR i := 1 TO GVL.NUM_MOVERS DO
+                    ProdAdmitted[i] := FALSE;
+                    ProdProduct[i] := 0;
+                END_FOR
+                PurgeToLoad := TRUE;
+                System.CompleteMoverList.ApplyAllParameterSet(InitialParameterSet);
+                System.CompleteMoverList.SetAllVelocity(mediumVelocity).MoveAllToStation(Station[5]);
+            ELSE
+                System.CompleteMoverList.SetAllVelocity(mediumVelocity).MoveAllToStation(Station[0]);
+            END_IF
             System.ResetStatistics();
             nextStation := 4;
             MainState := MainStateMachine_enum.MS_RUN;
@@ -144,6 +177,8 @@ CASE MainState OF
         ELSIF Requests.Stop OR DisablePending THEN
             System.CompleteMoverList.HaltAll();
             MainState := MainStateMachine_enum.MS_STOPPING;
+        ELSIF DemoMode = MODE_PRODUCTION THEN
+            ProductionScan();
         ELSE
             StationLogic();
         END_IF
@@ -178,6 +213,13 @@ END_CASE
 IF MainState <> MainStateMachine_enum.MS_RUN THEN
     // Cancel the batch and every timed step on Stop, Disable, or a group fault.
     // Fresh Start sends the movers back to Station 0 before collecting a new batch.
+    ProdLoadTimer(IN := FALSE);
+    ProdDropTimer(IN := FALSE);
+    FOR i := 0 TO 1 DO
+        ProdFillTimer[i](IN := FALSE);
+        ProdPhase[i] := 0;
+        ProdOccupied[i] := 0;
+    END_FOR
     IVStepTimer(IN := FALSE);
     BatchRelease := FALSE;
     IVStep := IV_COLLECT;
@@ -187,6 +229,15 @@ IF MainState <> MainStateMachine_enum.MS_RUN THEN
     END_FOR
 END_IF
 
+// Compact read-only HMI snapshot. Individual fields also remain available to ADS.
+ProdFeedback := CONCAT(USINT_TO_STRING(ProdPhase[0]), CONCAT(',', USINT_TO_STRING(ProdPhase[1])));
+ProdFeedback := CONCAT(ProdFeedback, CONCAT(',', UINT_TO_STRING(ProdOccupied[0])));
+ProdFeedback := CONCAT(ProdFeedback, CONCAT(',', UINT_TO_STRING(ProdOccupied[1])));
+ProdFeedback := CONCAT(ProdFeedback, CONCAT(',', UDINT_TO_STRING(ProdBatches)));
+ProdFeedback := CONCAT(ProdFeedback, CONCAT(',', UDINT_TO_STRING(ProdBags)));
+FOR i := 1 TO GVL.NUM_MOVERS DO
+    ProdFeedback := CONCAT(ProdFeedback, CONCAT(',', USINT_TO_STRING(ProdProduct[i])));
+END_FOR
 System.Cyclic();]]></ST>
     </Implementation>
     <Action Name="Initializing" Id="{77eee1d6-568e-0448-2c64-a85af70fbf71}">
@@ -199,6 +250,20 @@ System.Cyclic();]]></ST>
 	Station[2].Position 		:= 810;
 	Station[3].Position 		:= 900;
 	Station[4].Position 		:= 990;
+    Station[5].Position := 160;
+    Station[6].Position := 520;
+    Station[7].Position := 400;
+    Station[8].Position := 280;
+    Station[9].Position := 890;
+    Station[10].Position := 770;
+    Station[11].Position := 650;
+    Station[12].Position := 1890;
+    Station[13].Position := 1770;
+    Station[14].Position := 1650;
+    Station[15].Position := 2010;
+    Station[16].Position := 2380;
+    Station[17].Position := 2260;
+    Station[18].Position := 2140;
 
 	PositionTrigger[0].Position := 1125;
 	PositionTrigger[1].Position := 1500;
@@ -404,5 +469,190 @@ ELSE
 END_IF]]></ST>
       </Implementation>
     </Action>
+    <Method Name="ProductionArrived" Id="{e5a200b9-1046-4c89-a7d3-369791082fdf}">
+      <Declaration><![CDATA[METHOD PRIVATE ProductionArrived : BOOL
+VAR_INPUT
+    slot : UINT;
+END_VAR
+VAR
+    moverId : UINT;
+    arrived : REFERENCE TO Mover;
+END_VAR]]></Declaration>
+      <Implementation><ST><![CDATA[moverId := ProdOwner[slot];
+IF moverId <> 0 AND_THEN Station[slot].MoverInPosition THEN
+    arrived REF= Station[slot].CurrentMover;
+    ProductionArrived := ADR(arrived) = ADR(Mover[moverId]) AND Mover[moverId].Ready AND NOT Mover[moverId].Error
+        AND ABS(Mover[moverId].AxisReference.NcToPlc.ActVelo) < 1.0;
+END_IF]]></ST></Implementation>
+    </Method>
+    <Method Name="ProductionScan" Id="{40ecf9be-7edd-4022-960f-8fff333aa783}">
+      <Declaration><![CDATA[METHOD PRIVATE ProductionScan
+VAR
+    moverId, slot, destination, stage, firstSlot : UINT;
+    arrived : REFERENCE TO Mover;
+    duration : TIME;
+END_VAR]]></Declaration>
+      <Implementation><ST><![CDATA[// Slots are downstream-first within each FIFO. Only this action assigns production moves.
+IF ProdOwner[15] <> 0 THEN
+    moverId := ProdOwner[15];
+    ProdDropTimer(IN := ProductionArrived(15), PT := ProdDropTime);
+    IF ProdDropTimer.Q THEN
+        IF ProdOwner[18] = 0 THEN
+            destination := 18;
+            IF ProdOwner[17] = 0 THEN
+                destination := 17;
+                IF ProdOwner[16] = 0 THEN destination := 16; END_IF
+            END_IF
+            ProdOwner[destination] := moverId;
+            ProdOwner[15] := 0;
+            ProdProduct[moverId] := 0;
+            Mover[moverId].MoveToStation(Station[destination]);
+            ProdDropTimer(IN := FALSE);
+            ProdBags := ProdBags + 1;
+            IF ProdOwner[12] = 0 AND ProdOwner[13] = 0 AND ProdOwner[14] = 0 THEN
+                ProdBatches := ProdBatches + 1;
+                ProdPhase[1] := 0;
+            END_IF
+        END_IF
+    END_IF
+ELSIF ProdPhase[1] = 50 AND NOT IVDownstreamBusy AND ProdOwner[18] = 0 THEN
+    FOR slot := 12 TO 14 DO
+        IF ProdOwner[slot] <> 0 THEN
+            IF ProductionArrived(slot) THEN
+                moverId := ProdOwner[slot];
+                ProdOwner[15] := moverId;
+                ProdOwner[slot] := 0;
+                ProdProduct[moverId] := 4;
+                Mover[moverId].MoveToStation(Station[15]);
+            END_IF
+            EXIT;
+        END_IF
+    END_FOR
+END_IF
+
+// Preserve FIFO order as returning movers advance toward load.
+FOR slot := 16 TO 17 DO
+    IF ProdOwner[slot] = 0 AND_THEN ProductionArrived(slot + 1) THEN
+        moverId := ProdOwner[slot + 1];
+        ProdOwner[slot] := moverId;
+        ProdOwner[slot + 1] := 0;
+        Mover[moverId].MoveToStation(Station[slot]);
+    END_IF
+END_FOR
+
+IF ProdPhase[0] = 50 AND ProdPhase[1] = 0 AND ProductionArrived(9) AND ProductionArrived(10) AND ProductionArrived(11) THEN
+    // Reserve all three receiving positions before sending the downstream mover first.
+    FOR slot := 9 TO 11 DO
+        ProdOwner[slot + 3] := ProdOwner[slot];
+    END_FOR
+    FOR slot := 9 TO 11 DO
+        moverId := ProdOwner[slot];
+        ProdOwner[slot] := 0;
+        Mover[moverId].MoveToStation(Station[slot + 3]);
+    END_FOR
+    ProdPhase[0] := 60; // Keep nitrogen closed until the transfer arrives at liquid.
+    ProdPhase[1] := 5;  // Receiving.
+END_IF
+
+IF ProdPhase[0] = 0 AND ProductionArrived(6) THEN
+    FOR slot := 9 TO 11 DO
+        IF ProdOwner[slot] = 0 THEN
+            moverId := ProdOwner[6];
+            ProdOwner[slot] := moverId;
+            ProdOwner[6] := 0;
+            Mover[moverId].MoveToStation(Station[slot]);
+            EXIT;
+        END_IF
+    END_FOR
+END_IF
+FOR slot := 6 TO 7 DO
+    IF ProdOwner[slot] = 0 AND_THEN ProductionArrived(slot + 1) THEN
+        moverId := ProdOwner[slot + 1];
+        ProdOwner[slot] := moverId;
+        ProdOwner[slot + 1] := 0;
+        Mover[moverId].MoveToStation(Station[slot]);
+    END_IF
+END_FOR
+
+// Load initially receives a CA queue. Thereafter only a confirmed return is admitted.
+IF PurgeToLoad THEN
+    PurgeToLoad := FALSE;
+    FOR moverId := 1 TO GVL.NUM_MOVERS DO
+        PurgeToLoad := PurgeToLoad OR NOT ProdAdmitted[moverId];
+    END_FOR
+END_IF
+IF ProdOwner[5] = 0 THEN
+    IF PurgeToLoad AND Station[5].MoverInPosition THEN
+        arrived REF= Station[5].CurrentMover;
+        FOR moverId := 1 TO GVL.NUM_MOVERS DO
+            IF ADR(arrived) = ADR(Mover[moverId]) AND NOT ProdAdmitted[moverId] THEN
+                ProdOwner[5] := moverId;
+                ProdAdmitted[moverId] := TRUE;
+                EXIT;
+            END_IF
+        END_FOR
+    ELSIF NOT PurgeToLoad AND ProdOwner[8] = 0 AND ProductionArrived(16) THEN
+        moverId := ProdOwner[16];
+        ProdOwner[5] := moverId;
+        ProdOwner[16] := 0;
+        Mover[moverId].MoveToStation(Station[5]);
+    END_IF
+END_IF
+ProdLoadTimer(IN := ProductionArrived(5), PT := ProdLoadTime);
+IF ProdLoadTimer.Q AND ProdOwner[8] = 0 THEN
+    destination := 8;
+    IF ProdOwner[7] = 0 THEN
+        destination := 7;
+        IF ProdOwner[6] = 0 THEN destination := 6; END_IF
+    END_IF
+    moverId := ProdOwner[5];
+    ProdProduct[moverId] := 1;
+    ProdOwner[destination] := moverId;
+    ProdOwner[5] := 0;
+    Mover[moverId].MoveToStation(Station[destination]);
+    ProdLoadTimer(IN := FALSE);
+END_IF
+
+FOR stage := 0 TO 1 DO
+    firstSlot := 9 + stage * 3;
+    ProdOccupied[stage] := 0;
+    FOR slot := firstSlot TO firstSlot + 2 DO
+        IF ProductionArrived(slot) THEN ProdOccupied[stage] := ProdOccupied[stage] + 1; END_IF
+    END_FOR
+    IF ProdOccupied[stage] = 3 THEN
+        IF ProdPhase[stage] = 0 OR ProdPhase[stage] = 5 THEN
+            ProdPhase[stage] := 10;
+            IF stage = 1 AND ProdPhase[0] = 60 THEN ProdPhase[0] := 0; END_IF
+        END_IF
+        duration := T#0MS;
+        IF ProdPhase[stage] = 10 THEN
+            duration := ProdSettleTime;
+        ELSIF ProdPhase[stage] = 20 THEN
+            duration := ProdDockTime;
+        ELSIF ProdPhase[stage] = 30 THEN
+            IF stage = 0 THEN duration := ProdN2Time; ELSE duration := ProdLiquidTime; END_IF
+        ELSIF ProdPhase[stage] = 40 THEN
+            duration := ProdRetractTime;
+        END_IF
+        ProdFillTimer[stage](IN := duration > T#0MS, PT := duration);
+        IF ProdFillTimer[stage].Q THEN
+            IF ProdPhase[stage] = 30 THEN
+                FOR slot := firstSlot TO firstSlot + 2 DO
+                    ProdProduct[ProdOwner[slot]] := UINT_TO_USINT(stage + 2);
+                END_FOR
+            END_IF
+            ProdPhase[stage] := ProdPhase[stage] + 10;
+            ProdFillTimer[stage](IN := FALSE);
+        END_IF
+    ELSE
+        ProdFillTimer[stage](IN := FALSE);
+        IF ProdPhase[stage] >= 10 AND ProdPhase[stage] <= 40 THEN ProdPhase[stage] := 5; END_IF
+        IF ProdPhase[stage] = 50 AND NOT (stage = 1 AND
+            (ProdOwner[15] <> 0 OR ProdOwner[12] = 0 OR ProdOwner[13] = 0 OR ProdOwner[14] = 0)) THEN
+            ProdPhase[stage] := 5;
+        END_IF
+    END_IF
+END_FOR]]></ST></Implementation>
+    </Method>
   </POU>
 </TcPlcObject>

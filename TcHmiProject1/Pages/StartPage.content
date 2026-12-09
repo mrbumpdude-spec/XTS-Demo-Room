@@ -41,4 +41,5 @@
     </div>
     <div id="XtsDemoClassic" data-tchmi-zindex="1" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-text="Classic Demo" data-tchmi-is-enabled="false" data-tchmi-bottom="50" data-tchmi-left="12" data-tchmi-width="102" data-tchmi-height="36"></div>
     <div id="XtsDemoIV" data-tchmi-zindex="1" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-text="IV Bag Demo" data-tchmi-is-enabled="false" data-tchmi-bottom="50" data-tchmi-left="122" data-tchmi-width="102" data-tchmi-height="36"></div>
+    <div id="XtsDemoProduction" data-tchmi-zindex="1" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-text="IV Bag Production Demo" data-tchmi-is-enabled="false" data-tchmi-bottom="50" data-tchmi-left="232" data-tchmi-width="172" data-tchmi-height="36"></div>
 </div>

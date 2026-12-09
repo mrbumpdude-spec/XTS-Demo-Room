@@ -30,7 +30,8 @@ function translate(st) {
             return (previous ? "break;\n" : "") + labels.split(",").map(x => "case " + x.trim() + ":").join("\n");
         })
         .replace(/\bEND_CASE\b/g, "break; }")
-        .replace(/\bFOR (\w+) := (\d+) TO ([\w.]+) DO/g, "for ($1 := $2; $1 <= $3; $1++) {")
+        .replace(/\bFOR (\w+) := (.+?) TO (.+?) DO/g, "for ($1 := $2; $1 <= $3; $1++) {")
+        .replace(/\bEXIT;/g, "break;")
         .replace(/\bEND_FOR\b/g, "}")
         .replace(/\b(IF|ELSIF)\s+([\s\S]*?)\bTHEN\b/g, (_, keyword, expression) =>
             (keyword === "ELSIF" ? "} else if" : "if") + " (" + expression + ") {")
@@ -39,7 +40,7 @@ function translate(st) {
         .replace(/<>/g, "!==")
         .replace(/(?<![:!<>=])=(?!=)/g, "===")
         .replace(/REF===|:=/g, "=")
-        .replace(/\bAND\b/g, "&&").replace(/\bOR\b/g, "||").replace(/\bNOT\b/g, "!")
+        .replace(/\bAND(?:_THEN)?\b/g, "&&").replace(/\bOR\b/g, "||").replace(/\bNOT\b/g, "!")
         .replace(/\bTRUE\b/g, "true").replace(/\bFALSE\b/g, "false")
         .replace(/\btrack\b/gi, "Track").replace(/\bsystem\b/gi, "System");
 }
@@ -57,19 +58,36 @@ function simulate() {
     const cycle = execute(main.match(/<Implementation>\s*<ST><!\[CDATA\[([\s\S]*?)\]\]><\/ST>/)[1]);
     const stationLogic = execute(action("StationLogic"));
     const batchLogic = execute(action("IVBatchLogic"));
+    const productionScan = execute(main.match(/<Method Name="ProductionScan"[\s\S]*?<ST><!\[CDATA\[([\s\S]*?)\]\]><\/ST>/)[1]);
+    let pendingMoves = [];
+    let recoveryQueue = [];
     const s = {
         MainStateMachine_enum: machineStates, GVL: { NUM_MOVERS: 8 },
         MainCommands: {}, Requests: {}, MainState: 0, DisablePending: false, RestartRequiresDisable: false,
         DisableComplete: false, DemoModeRequest: -1, RequestedDemoMode: -1, DemoMode: 0, IVStep: 0,
         IVBatchOccupied: 0, IVCompletedBatches: 0, IVDownstreamBusy: false, IVAssigned: [0, 0, 0, 0, 0],
+        ProdPhase: [0, 0], ProdOccupied: [0, 0], ProdProduct: Array(9).fill(0), ProdBatches: 0, ProdBags: 0,
+        ProdOwner: Array(19).fill(0), ProdAdmitted: Array(9).fill(false), PurgeToLoad: false,
+        ProdLoadTime: 250, ProdSettleTime: 50, ProdDockTime: 500, ProdN2Time: 1000,
+        ProdLiquidTime: 1500, ProdRetractTime: 500, ProdDropTime: 300,
+        moverId: 0, slot: 0, destination: 0, stage: 0, firstSlot: 0, arrived: null, duration: 0,
+        InitialParameterSet: {}, UINT_TO_USINT: Number,
+        ProdFeedback: "", CONCAT: (a, b) => a + b, USINT_TO_STRING: String, UINT_TO_STRING: String, UDINT_TO_STRING: String,
         IVStationMover: null, BatchRelease: false, IVSlot: 0, nextStation: 4, i: 0,
         mediumVelocity: 800, lowVelocity: 200, highVelocity: 1200, clock: 0,
         Track: [{}], PositionTrigger: [{}, {}, {}], dispatched: [], released: [], queueReturns: 0,
-        Station: Array.from({ length: 5 }, (_, id) => ({ id, MoverInPosition: false })),
+        Station: Array.from({ length: 19 }, (_, id) => ({ id, MoverInPosition: false })),
         Mover: Array.from({ length: 9 }, (_, id) => ({
             id, Ready: true, Busy: false, InGroup: false, Error: false,
             SetVelocity() {},
-            MoveToStation(station) { if (station.id >= 2) s.dispatched.push(station.id); },
+            MoveToStation(station) {
+                if (station.id >= 2) s.dispatched.push(station.id);
+                if (s.DemoMode === 2) {
+                    for (const origin of s.Station) if (origin.CurrentMover?.id === id) origin.MoverInPosition = false;
+                    assert(!pendingMoves.some(item => item.slot === station.id));
+                    pendingMoves.push({ slot: station.id, id, at: s.clock + (station.id >= 12 && station.id <= 14 ? 240 : 100) });
+                }
+            },
             MoveVelocity(speed) { assert.equal(speed, 500); s.released.push(id); }
         })),
         ADR: mover => mover, Registering() {}, Initializing() {}
@@ -90,14 +108,27 @@ function simulate() {
     };
     s.StationTimer = Array.from({ length: 3 }, timer);
     s.IVStepTimer = timer();
+    s.ProdFillTimer = [timer(), timer()];
+    s.ProdLoadTimer = timer();
+    s.ProdDropTimer = timer();
     const group = {
         IsAllTrackReady: true, IsAllMoversReady: true, IsAllMoversHalted: true, IsAllMoversDisabled: true,
-        EnableAll() {}, ActivateAllTrack() {}, HaltAll() {}, DisableAll() {},
+        EnableAll() {}, ActivateAllTrack() {}, HaltAll() { pendingMoves = []; recoveryQueue = []; }, ApplyAllParameterSet() {}, DisableAll() {},
         SetAllVelocity() { return this; },
-        MoveAllToStation(station) { assert.equal(station.id, 0); s.queueReturns++; }
+        MoveAllToStation(station) { if (s.DemoMode === 2) {
+                assert.equal(station.id, 5);
+                pendingMoves = [];
+                recoveryQueue = [8, 1, 6, 2, 7, 4, 5, 3];
+                for (const position of s.Station) position.MoverInPosition = false;
+            } else {
+                assert.equal(station.id, 0); s.queueReturns++;
+            } }
     };
     s.System = { CompleteMoverList: group, GroupError: false, AllMotorModulesReady: true, GroupEnabled: true,
         ResetStatistics() {}, Cyclic() {} };
+    s.ProductionArrived = slot => s.Station[slot].MoverInPosition &&
+        s.Station[slot].CurrentMover?.id === s.ProdOwner[slot];
+    s.ProductionScan = () => productionScan(s);
     s.StationLogic = () => stationLogic(s);
     s.IVBatchLogic = () => batchLogic(s);
     // ST structure assignment copies values; JavaScript assignment aliases.
@@ -108,6 +139,11 @@ function simulate() {
     });
     s.scan = (elapsed = 1) => {
         s.clock += elapsed;
+        if (s.MainState === machineStates.MS_RUN && s.DemoMode === 2) {
+            for (const move of pendingMoves.filter(move => move.at <= s.clock)) s.place(move.slot, move.id);
+            pendingMoves = pendingMoves.filter(move => move.at > s.clock);
+            if (recoveryQueue.length && !s.Station[5].MoverInPosition) s.place(5, recoveryQueue.shift());
+        }
         cycle(s);
         assert.equal(s.MainCommands.Stop, false);
     };
@@ -278,7 +314,7 @@ test("Group fault defeats a pending handover and requires Disable then Enable", 
     assert.deepEqual(s.released, []);
 });
 
-test("HMI verifies 54 values, all four mover families, and reconnect without writes", () => {
+test("HMI verifies 55 values, all four mover families, and reconnect without writes", () => {
     const server = "Server/TcHmiSrv/TcHmiSrv.Config.";
     const standard = JSON.parse(read(hmiRoot + server + "default.json")).SYMBOLS;
     const remote = JSON.parse(read(hmiRoot + server + "remote.json")).SYMBOLS;
@@ -300,7 +336,7 @@ test("HMI verifies 54 values, all four mover families, and reconnect without wri
     }
     const page = read(hmiRoot + "Pages/XtsDiagnostics.content");
     assert.deepEqual([...page.matchAll(/<th scope="row">(\d+)<\/th>/g)].map(m => +m[1]), [1, 2, 3, 4, 5, 6, 7, 8]);
-    for (const name of ["DemoMode", "DemoModeRequest", "IVStep", "IVBatchOccupied", "IVDownstreamBusy", "IVCompletedBatches"]) {
+    for (const name of ["DemoMode", "DemoModeRequest", "IVStep", "IVBatchOccupied", "IVDownstreamBusy", "IVCompletedBatches", "ProdFeedback"]) {
         assert.deepEqual(remote[prefix + name], standard[prefix + name]);
     }
     const sample = {};
@@ -341,8 +377,8 @@ test("HMI verifies 54 values, all four mover families, and reconnect without wri
             Server: {
                 isReady: () => ready,
                 readSymbolEx(keys, _, callback) {
-                    assert.equal(keys.length, 54);
-                    assert.equal(new Set(keys).size, 54);
+                    assert.equal(keys.length, 55);
+                    assert.equal(new Set(keys).size, 55);
                     assert(keys.every(key => key in sample));
                     callback({ error: 0, response: { commands: keys.map(symbol => ({ symbol, readValue: sample[symbol] })) } });
                     return 1;
@@ -385,6 +421,20 @@ test("HMI verifies 54 values, all four mover families, and reconnect without wri
     assert.equal(fields['[data-mover-position="8"]'].textContent, "0.0");
     events["XtsCommandStop.onPressed"]();
     assert.equal(writes.length, 2);
+    events["XtsDiagnostics.onDetached"]();
+    data("MachineState", 50);
+    data("ProdFeedback", "30,50,3,3,7,21,0,1,2,3,4,0,1,4");
+    events["StartPage.onAttached"]();
+    assert.equal(enabled.XtsDemoProduction, true);
+    events["XtsDemoProduction.onPressed"]();
+    assert.deepEqual(writes.at(-1), [prefix + "DemoModeRequest", 2]);
+    data("DemoMode", 2); data("MachineState", 30); data("IVDownstreamBusy", true);
+    clock += 350; poll();
+    assert.match(nativeText.XtsBatchStation2, /3\/3.*Dispensing/);
+    assert.equal(nativeText.XtsBatchWaiting, "Liquid complete · downstream held");
+    assert.equal(enabled.XtsDemoProduction, false);
+    events["XtsDiagnostics.onAttached"]();
+    assert.equal(fields['[data-mover-product="8"]'].textContent, "Ready for discharge");
 });
 
 test("Live Demo hosts the Beckhoff XTS control and keeps operator diagnostics separate", () => {
@@ -406,4 +456,86 @@ test("Live Demo hosts the Beckhoff XTS control and keeps operator diagnostics se
     assert.doesNotMatch(live, /<tbody>|data-field="data-diagnostics"/);
     assert.match(diag, /<tbody>/);
     assert.match(diag, /data-field="data-diagnostics"/);
+});
+
+test("PLC production scan transfers ordered movers, overlaps work, and clears downstream hold", () => {
+    const s = simulate();
+    s.MainState = machineStates.MS_STOPPED;
+    s.DemoModeRequest = 2;
+    s.scan();
+    assert.equal(s.DemoMode, 2);
+    s.IVDownstreamBusy = true;
+    s.start();
+    let concurrent = false;
+    let partial = false;
+    for (let i = 0; i < 1400; i++) {
+        s.scan(10);
+        partial ||= s.ProdOccupied[0] === 2 && s.ProdPhase[0] === 0;
+        concurrent ||= s.ProdPhase[0] === 30 && s.ProdPhase[1] === 30;
+        const owners = s.ProdOwner.filter(Boolean);
+        assert.equal(new Set(owners).size, owners.length);
+    }
+    assert(partial);
+    assert(concurrent);
+    assert.equal(s.ProdPhase[1], 50);
+    assert.equal(s.ProdBags, 0);
+    assert.deepEqual(s.ProdOwner.slice(12, 15), [8, 1, 6]);
+    s.IVDownstreamBusy = false;
+    for (let i = 0; i < 5400 && s.ProdBatches < 10; i++) s.scan(10);
+    assert.equal(s.ProdBatches, 10);
+    assert.equal(s.ProdBags, 30);
+});
+
+test("PLC production Stop during transfer cancels phases and fresh Start rebuilds the queue", () => {
+    const s = simulate();
+    s.MainState = machineStates.MS_STOPPED;
+    s.DemoModeRequest = 2;
+    s.scan();
+    s.start();
+    for (let i = 0; i < 1200 && s.ProdPhase[0] !== 60; i++) s.scan(10);
+    assert.equal(s.ProdPhase[0], 60);
+    s.MainCommands.Stop = true;
+    s.scan();
+    s.scan();
+    assert.equal(s.MainState, machineStates.MS_STOPPED);
+    assert.deepEqual(s.ProdPhase, [0, 0]);
+    assert.equal(s.ProdBags, 0);
+    s.MainCommands.Start = true;
+    s.scan();
+    assert.equal(s.MainState, machineStates.MS_RUN);
+    assert(s.ProdOwner.every(owner => owner === 0));
+    for (let i = 0; i < 1400 && !s.ProdBatches; i++) s.scan(10);
+    assert.equal(s.ProdBags, 3);
+});
+
+test("Production group fault during dispense blocks restart until Disable and Enable", () => {
+    const s = simulate();
+    s.MainState = machineStates.MS_STOPPED;
+    s.DemoModeRequest = 2;
+    s.scan();
+    s.start();
+    for (let i = 0; i < 1200 && s.ProdPhase[0] !== 30; i++) s.scan(10);
+    assert.equal(s.ProdPhase[0], 30);
+    s.System.GroupError = true;
+    s.scan();
+    s.scan();
+    assert.equal(s.MainState, machineStates.MS_STOPPED);
+    assert(s.RestartRequiresDisable);
+    assert.deepEqual(s.ProdPhase, [0, 0]);
+    s.System.GroupError = false;
+    s.MainCommands.Start = true;
+    s.scan(5000);
+    assert.equal(s.MainState, machineStates.MS_STOPPED);
+    assert.equal(s.ProdBags, 0);
+    s.MainCommands.Disable = true;
+    s.scan();
+    s.scan();
+    assert.equal(s.MainState, machineStates.MS_DISABLED);
+    s.MainCommands.Enable = true;
+    s.scan();
+    s.scan();
+    assert.equal(s.MainState, machineStates.MS_ENABLED);
+    s.start();
+    for (let i = 0; i < 1400 && !s.ProdBatches; i++) s.scan(10);
+    assert.equal(s.ProdBags, 3);
 });
