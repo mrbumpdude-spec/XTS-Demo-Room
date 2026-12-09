@@ -492,7 +492,9 @@ IF (moverId >= 1 AND moverId <= GVL.NUM_MOVERS) AND_THEN Mover[moverId].CurrentT
     ProductionMoverAtSlot := Mover[moverId].CurrentTrack^.Id = Station[slot].TrackId
         AND distance <= GVL.TRACK_LENGTH AND MIN(distance, GVL.TRACK_LENGTH - distance) < 1.0
         AND Mover[moverId].Ready AND NOT Mover[moverId].Busy AND NOT Mover[moverId].Error
-        AND ABS(Mover[moverId].AxisReference.NcToPlc.ActVelo) < 1.0;
+        // Use NC standstill and set velocity. Encoder velocity can dither at rest.
+        AND Mover[moverId].AxisReference.Status.NotMoving
+        AND ABS(Mover[moverId].AxisReference.NcToPlc.SetVelo) < 1.0;
 END_IF]]></ST></Implementation>
     </Method>
     <Method Name="ProductionScan" Id="{40ecf9be-7edd-4022-960f-8fff333aa783}">

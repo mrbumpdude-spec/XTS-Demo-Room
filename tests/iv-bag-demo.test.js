@@ -81,7 +81,7 @@ function simulate() {
         Mover: Array.from({ length: 9 }, (_, id) => ({
             id, Ready: true, Busy: false, InGroup: false, Error: false,
             TrackInfo: { TrackPosition: 2900 }, CurrentTrack: { Id: 1 },
-            AxisReference: { NcToPlc: { ActVelo: 0 } },
+            AxisReference: { Status: { NotMoving: true }, NcToPlc: { ActVelo: 0, SetVelo: 0 } },
             SetVelocity() {},
             MoveToStation(station) {
                 if (station.id >= 2) s.dispatched.push(station.id);
@@ -569,12 +569,17 @@ test("Production load confirms its assigned mover even when Station.MoverInPosit
     assert(id > 0);
     s.Station[5].MoverInPosition = false;
     s.Mover[id].TrackInfo.TrackPosition = 160;
-    s.Mover[id].AxisReference.NcToPlc.ActVelo = 1.1;
+    s.Mover[id].AxisReference.NcToPlc.SetVelo = 1.1;
     assert.equal(s.ProductionArrived(5), false);
-    s.Mover[id].AxisReference.NcToPlc.ActVelo = 0.2;
+    s.Mover[id].AxisReference.NcToPlc.SetVelo = 0;
+    s.Mover[id].AxisReference.Status.NotMoving = false;
+    assert.equal(s.ProductionArrived(5), false);
+    s.Mover[id].AxisReference.Status.NotMoving = true;
     assert.equal(s.ProductionArrived(5), true);
-    s.ProductionScan();
-    s.clock += 250;
-    s.ProductionScan();
+    for (let sample = 0; sample <= 25; sample++) {
+        s.Mover[id].AxisReference.NcToPlc.ActVelo = sample % 2 ? 1.5 : -0.2;
+        s.ProductionScan();
+        s.clock += 10;
+    }
     assert.equal(s.ProdProduct[id], 1);
 });
